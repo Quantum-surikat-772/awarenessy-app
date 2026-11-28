@@ -2091,7 +2091,30 @@ function stopDreamtekaScroll(){
 
   dreamtekaScrollLastTime = 0;
 }
-  
+
+let dreamIllustrationDraft = null;
+
+function openDreamIllustrationGuide(){
+  const input = document.getElementById("dreamTextInput");
+
+  dreamIllustrationDraft = input ? input.value : null;
+
+  state.step = "dream_illustration_guide";
+  renderCompass();
+}
+
+function returnFromDreamIllustrationGuide(){
+  state.step = "dream_text_entry";
+  renderCompass();
+
+  const input = document.getElementById("dreamTextInput");
+
+  if (input && dreamIllustrationDraft !== null){
+    input.value = dreamIllustrationDraft;
+  }
+
+  dreamIllustrationDraft = null;
+}
 
 function renderCompass(){
 
@@ -3176,6 +3199,18 @@ border-color:#c9a86a;
 </button>
 
 <button
+  class="btn"
+  onclick="openDreamIllustrationGuide()"
+  style="
+    width:100%;
+    margin-top:12px;
+    color:#c9a86a;
+    border-color:#c9a86a;
+  ">
+  🎨 Иллюстрировать сновидение
+</button>
+
+<button
 class="btn"
 onclick="state.step='dream_location_count';renderCompass()"
 style="
@@ -3290,7 +3325,7 @@ margin-top:12px;
       </div>
 
       <button class="btn"
-        onclick="state.step='dream_text_entry';renderCompass()"
+        onclick="returnFromDreamIllustrationGuide()"
         style="
           width:100%;
           color:#c9a86a;

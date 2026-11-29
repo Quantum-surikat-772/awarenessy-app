@@ -2335,7 +2335,31 @@ if (state.step === "dream_archive_view") {
           font-size:16px;
           line-height:1.6;
         ">
-          Иллюстрации пока не добавлены.
+          
+      ${archiveRecord?.globalNumber === 9 && archiveDate === "2026-11-29" ? `
+        <div style="margin-bottom:24px;">
+          <div style="color:#c9a86a;margin-bottom:12px;">
+            ПВ 1 — Космическая роспись
+          </div>
+          <img
+            src="https://raw.githubusercontent.com/Quantum-surikat-772/awarenessy-app/main/dream-images/dream-9-pv-1.png"
+            alt="ПВ 1 — Космическая роспись"
+            style="width:100%;height:auto;border-radius:12px;display:block;"
+          >
+        </div>
+
+        <div>
+          <div style="color:#c9a86a;margin-bottom:12px;">
+            ПВ 2 — Внутри космоса
+          </div>
+          <img
+            src="https://raw.githubusercontent.com/Quantum-surikat-772/awarenessy-app/main/dream-images/dream-9-pv-2.png"
+            alt="ПВ 2 — Внутри космоса"
+            style="width:100%;height:auto;border-radius:12px;display:block;"
+          >
+        </div>
+      ` : "Иллюстрации пока не добавлены."}
+
         </div>
       </div>
 

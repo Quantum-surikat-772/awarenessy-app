@@ -511,6 +511,18 @@ if (!Array.isArray(dreamteka.quickNotes)) {
   dreamteka.quickNotes = [];
 }
   
+ // ===== СНОВИТЕКА — ПАМЯТЬ ИЛЛЮСТРАЦИЙ =====
+
+if (!Array.isArray(dreamteka.dreams)) {
+  dreamteka.dreams = [];
+}
+
+dreamteka.dreams.forEach(dream => {
+  if (dream && !Array.isArray(dream.illustrations)) {
+    dream.illustrations = [];
+  }
+});
+  
 // ===== СНОВИТЕКА — ПАМЯТЬ ПЕРИОДОВ СНА =====
 
 if (!Array.isArray(dreamteka.sessions)) {

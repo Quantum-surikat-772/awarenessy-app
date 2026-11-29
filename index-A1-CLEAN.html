@@ -2312,6 +2312,32 @@ if (state.step === "dream_archive_view") {
             .replace(/</g, "&lt;")
             .replace(/>/g, "&gt;")
         : "Текст сновидения не записан"}</div>
+        
+      <div style="
+        margin:28px 0 24px;
+        padding:18px;
+        background:#111;
+        border:1px solid #444;
+        border-radius:12px;
+        text-align:left;
+      ">
+        <div style="
+          color:#c9a86a;
+          font-size:22px;
+          font-weight:700;
+          margin-bottom:16px;
+        ">
+          🎨 Иллюстрации сновидения
+        </div>
+
+        <div style="
+          color:#aaa;
+          font-size:16px;
+          line-height:1.6;
+        ">
+          Иллюстрации пока не добавлены.
+        </div>
+      </div>
 
       <button class="btn"
         onclick="state.dreamAwarenessLevel=(dreamteka.dreams||[]).find(d=>d.id===state.dreamArchiveRecordId)?.awarenessLevel??null;openDreamTextEntry()"

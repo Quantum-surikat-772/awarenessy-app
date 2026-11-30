@@ -2179,6 +2179,42 @@ function returnFromDreamIllustrationGuide(){
     state.step = "dream_archive_view";
     renderCompass();
   }
+  
+  // ===== СНОВИТЕКА — УДАЛЕНИЕ ИЛЛЮСТРАЦИИ =====
+
+  function deleteDreamIllustration(illustrationId) {
+    const record = (dreamteka.dreams || []).find(
+      dream => dream.id === state.dreamArchiveRecordId
+    );
+
+    if (!record || !Array.isArray(record.illustrations)) {
+      alert("Иллюстрации сновидения не найдены.");
+      return;
+    }
+
+    const illustration = record.illustrations.find(
+      ill => ill.id === illustrationId
+    );
+
+    if (!illustration) {
+      alert("Иллюстрация не найдена.");
+      return;
+    }
+
+    if (!confirm("Удалить иллюстрацию «" + illustration.title + "» из этого сновидения?")) {
+      return;
+    }
+
+    record.illustrations = record.illustrations.filter(
+      ill => ill.id !== illustrationId
+    );
+
+    record.updatedAt = new Date().toISOString();
+    saveDreamteka();
+
+    state.step = "dream_archive_view";
+    renderCompass();
+  }
 
 function renderCompass(){
 

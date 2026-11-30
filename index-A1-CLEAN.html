@@ -523,38 +523,6 @@ dreamteka.dreams.forEach(dream => {
   }
 });
   
-// ===== ПЕРВАЯ ПРИВЯЗКА ИЛЛЮСТРАЦИЙ =====
-
-const dream9 = dreamteka.dreams.find(dream =>
-  dream &&
-  dream.globalNumber === 9 &&
-  dream.sessionDate === "2026-11-29" &&
-  dream.periodType === "night"
-);
-
-if (dream9 && dream9.illustrations.length === 0) {
-  dream9.illustrations = [
-    {
-      id: "pv-1",
-      type: "perception_bubble",
-      pvIndex: 1,
-      title: "Космическая роспись",
-      url: "dream-images/dream-9-pv-1.png",
-      tags: []
-    },
-    {
-      id: "pv-2",
-      type: "perception_bubble",
-      pvIndex: 2,
-      title: "Внутри космоса",
-      url: "dream-images/dream-9-pv-2.png",
-      tags: []
-    }
-  ];
-   
-  saveDreamteka();
-}
-  
 // ===== СНОВИТЕКА — ПАМЯТЬ ПЕРИОДОВ СНА =====
 
 if (!Array.isArray(dreamteka.sessions)) {

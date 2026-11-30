@@ -2136,6 +2136,48 @@ const bottomBox = document.getElementById("bottom");
 // 🔝 ВЕРХ — КОНТЕНТ
 let topHTML = "";
 
+  // ===== СНОВИТЕКА — ДОБАВЛЕНИЕ ИЛЛЮСТРАЦИИ =====
+
+  if (state.step === "dream_illustration_add") {
+    topHTML = `
+      <div style="
+        flex:1;
+        padding:20px;
+        max-width:500px;
+        width:100%;
+        box-sizing:border-box;
+        margin:auto;
+        text-align:center;
+      ">
+        <div style="
+          color:#7fd4ff;
+          font-size:26px;
+          font-weight:700;
+          margin-bottom:30px;
+        ">
+          🎨 Добавить иллюстрацию
+        </div>
+
+        <div style="
+          color:#bbb;
+          font-size:18px;
+          line-height:1.6;
+          margin-bottom:30px;
+        ">
+          Здесь ты сможешь добавить изображение
+          к выбранному сновидению и связать его
+          с Пузырём Восприятия.
+        </div>
+
+        <button class="btn"
+          onclick="state.step='dream_archive_view';renderCompass()"
+          style="width:100%;">
+          Вернуться к сновидению
+        </button>
+      </div>
+    `;
+  }
+  
 // ===== СНОВИТЕКА — ЭКРАН КАЛЕНДАРЯ =====
 
 if (state.step === "dream_calendar") {

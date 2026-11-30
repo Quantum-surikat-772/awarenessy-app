@@ -2040,7 +2040,7 @@ function renderDreamCalendarGrid() {
             ? "#c9a86a"
             : dayDreams.some(d => d.awarenessLevel === "semi")
               ? "#69b7ff"
-              : "#fff"
+              : dayDreams.length ? "#fff" : "#777"
         };
         font-weight:${dayDreams.length ? "700" : "400"};
       ">

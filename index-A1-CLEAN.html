@@ -2555,7 +2555,7 @@ if (state.step === "dream_archive_view") {
                 ${String(ill.title || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
               </div>
               <img
-                src="https://raw.githubusercontent.com/Quantum-surikat-772/awarenessy-app/main/${encodeURI(ill.url)}"
+                src="${String(ill.url || "").startsWith("https://") ? ill.url : "https://raw.githubusercontent.com/Quantum-surikat-772/awarenessy-app/main/" + encodeURI(ill.url || "")}"
                 alt="Иллюстрация сновидения"
                 style="width:100%;height:auto;border-radius:12px;display:block;"
               >

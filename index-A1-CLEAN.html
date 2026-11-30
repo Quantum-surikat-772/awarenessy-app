@@ -2593,7 +2593,18 @@ if (state.step === "dream_archive_view") {
                 src="${String(ill.url || "").startsWith("https://") ? ill.url : "https://raw.githubusercontent.com/Quantum-surikat-772/awarenessy-app/main/" + encodeURI(ill.url || "")}"
                 alt="Иллюстрация сновидения"
                 style="width:100%;height:auto;border-radius:12px;display:block;"
-              >
+              >             
+              <button class="btn"
+                onclick="deleteDreamIllustration('${ill.id}')"
+                style="
+                  width:100%;
+                  margin-top:12px;
+                  color:#c98585;
+                  border-color:#8b4444;
+                  font-size:16px;
+                ">
+                🗑 Удалить иллюстрацию
+              </button>
             </div>
           `).join("")
         : "Иллюстрации пока не добавлены."}

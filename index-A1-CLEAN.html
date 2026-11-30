@@ -2408,13 +2408,12 @@ if (state.step === "dream_archive_view") {
         : "Иллюстрации пока не добавлены."}
 
         <button class="btn"
-          disabled
+          onclick="state.step='dream_illustration_add';renderCompass()"
           style="
             width:100%;
             margin-top:20px;
             color:#c9a86a;
             border-color:#c9a86a;
-            opacity:0.6;
           ">
           ➕ Добавить иллюстрацию
         </button>

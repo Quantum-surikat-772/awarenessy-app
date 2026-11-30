@@ -2128,6 +2128,58 @@ function returnFromDreamIllustrationGuide(){
   dreamIllustrationDraft = null;
 }
 
+  // ===== СНОВИТЕКА — СОХРАНЕНИЕ ИЛЛЮСТРАЦИИ =====
+
+  function saveDreamIllustration() {
+    const title = document.getElementById("dreamIllustrationTitle")?.value.trim();
+    const url = document.getElementById("dreamIllustrationUrl")?.value.trim();
+    const pv = document.getElementById("dreamIllustrationPv")?.value;
+
+    if (!title || !url || !pv) {
+      alert("Заполни название, ссылку и выбери ПВ.");
+      return;
+    }
+
+    let imageUrl;
+    try {
+      imageUrl = new URL(url);
+      if (imageUrl.protocol !== "https:") {
+        throw new Error("Invalid protocol");
+      }
+    } catch (error) {
+      alert("Укажи полную ссылку на изображение, начинающуюся с https://");
+      return;
+    }
+
+    const record = (dreamteka.dreams || []).find(
+      dream => dream.id === state.dreamArchiveRecordId
+    );
+
+    if (!record) {
+      alert("Архивное сновидение не найдено.");
+      return;
+    }
+
+    if (!Array.isArray(record.illustrations)) {
+      record.illustrations = [];
+    }
+
+    record.illustrations.push({
+      id: "ill_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8),
+      type: "perception_bubble",
+      pvIndex: Number(pv),
+      title: title,
+      url: imageUrl.href,
+      tags: []
+    });
+
+    record.updatedAt = new Date().toISOString();
+    saveDreamteka();
+
+    state.step = "dream_archive_view";
+    renderCompass();
+  }
+
 function renderCompass(){
 
 const topBox = document.getElementById("top");

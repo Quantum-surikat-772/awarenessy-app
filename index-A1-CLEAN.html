@@ -2551,6 +2551,23 @@ if (state.step === "dream_archive_view") {
           ? "Сон № " + (archiveRecord.globalNumber || archiveRecord.dreamIndex || "—")
           : "Запись не найдена"}
       </div>
+      
+        ${archiveRecord?.title ? `
+          <div style="
+            font-size:24px;
+            color:#c9a86a;
+            font-weight:600;
+            margin-bottom:24px;
+            overflow-wrap:anywhere;
+          ">
+            ${String(archiveRecord.title)
+              .replace(/&/g,"&amp;")
+              .replace(/</g,"&lt;")
+              .replace(/>/g,"&gt;")
+              .replace(/"/g,"&quot;")
+              .replace(/'/g,"&#39;")}
+          </div>
+        ` : ""}
 
       <div style="font-size:20px;color:#7fd4ff;margin-bottom:24px;">
         ${archiveDate

@@ -3536,6 +3536,28 @@ text-align:left;
 margin-bottom:25px;
 ">${safeNote}</div>
 
+<div style="margin-bottom:24px;text-align:left;">
+  <div style="font-size:20px;color:#c9a86a;margin-bottom:12px;">
+    Название сновидения (необязательно)
+  </div>
+  <input
+    type="text"
+    id="dreamTitleInput"
+    placeholder="Например: Затопленный гараж"
+    maxlength="120"
+    style="
+      box-sizing:border-box;
+      width:100%;
+      padding:15px;
+      background:#111;
+      color:#fff;
+      border:1px solid #c9a86a;
+      border-radius:12px;
+      font-size:18px;
+    "
+  >
+</div>
+
 <div style="
 font-size:22px;
 color:#7fd4ff;
@@ -9107,6 +9129,8 @@ function openDreamTextEntry() {
   renderCompass();
 
   const input = document.getElementById("dreamTextInput");
+  
+  const titleInput = document.getElementById("dreamTitleInput");  
 
   const record = (dreamteka.dreams || []).find(
     d => d.id === getCurrentDreamRecordId()
@@ -9114,6 +9138,7 @@ function openDreamTextEntry() {
 
   if (input && record) {
     input.value = record.text || "";
+    if (titleInput) titleInput.value = record.title || "";
   }
 }
 
@@ -9128,7 +9153,10 @@ function saveWholeDream() {
   }
 
   const text = input.value.trim();
-
+  
+  const titleInput = document.getElementById("dreamTitleInput");
+  const title = titleInput ? titleInput.value.trim() : "";
+  
   if (!text) {
     alert("Сначала запиши своё сновидение.");
     return;
@@ -9153,6 +9181,7 @@ function saveWholeDream() {
   if (record) {
 
     record.text = text;
+    record.title = title;
     record.awarenessLevel = state.dreamAwarenessLevel ?? null;
     record.updatedAt = now;
 
@@ -9179,6 +9208,7 @@ function saveWholeDream() {
 
       // Содержание сновидения
       text: text,
+      title: title,
       
       // Иллюстрации сновидения
       illustrations: [],

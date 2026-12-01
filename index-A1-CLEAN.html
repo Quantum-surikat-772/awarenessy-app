@@ -2645,17 +2645,33 @@ if (state.step === "dream_archive_view") {
                 alt="Иллюстрация сновидения"
                 style="width:100%;height:auto;border-radius:12px;display:block;"
               >             
-              <button class="btn"
-                onclick="deleteDreamIllustration('${ill.id}')"
-                style="
-                  width:100%;
-                  margin-top:12px;
-                  color:#c98585;
-                  border-color:#8b4444;
-                  font-size:16px;
-                ">
-                🗑 Удалить иллюстрацию
-              </button>
+              <div style="display:flex;gap:10px;margin-top:12px;">
+
+                <button class="btn"
+                  onclick="openDreamIllustrationEdit('${ill.id}')"
+                  style="
+                    flex:1;
+                    min-width:0;
+                    color:#c9a86a;
+                    border-color:#c9a86a;
+                    font-size:16px;
+                  ">
+                  ✏️ Изменить
+                </button>
+
+                <button class="btn"
+                  onclick="deleteDreamIllustration('${ill.id}')"
+                  style="
+                    flex:1;
+                    min-width:0;
+                    color:#c98585;
+                    border-color:#8b4444;
+                    font-size:16px;
+                  ">
+                  🗑 Удалить
+                </button>
+
+              </div>
             </div>
           `).join("")
         : "Иллюстрации пока не добавлены."}

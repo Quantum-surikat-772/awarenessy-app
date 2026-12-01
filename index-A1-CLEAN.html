@@ -2180,6 +2180,39 @@ function returnFromDreamIllustrationGuide(){
     renderCompass();
   }
   
+  // ===== СНОВИТЕКА — ОТКРЫТИЕ РЕДАКТИРОВАНИЯ ИЛЛЮСТРАЦИИ =====
+
+  function openDreamIllustrationEdit(illustrationId) {
+    const record = (dreamteka.dreams || []).find(
+      dream => dream.id === state.dreamArchiveRecordId
+    );
+
+    const illustration = record?.illustrations?.find(
+      ill => ill.id === illustrationId
+    );
+
+    if (!illustration) {
+      alert("Иллюстрация не найдена.");
+      return;
+    }
+
+    state.dreamIllustrationEditId = illustrationId;
+    state.step = "dream_illustration_add";
+    renderCompass();
+
+    document.getElementById("dreamIllustrationTitle").value =
+      illustration.title || "";
+
+    document.getElementById("dreamIllustrationUrl").value =
+      illustration.url?.startsWith("https://")
+        ? illustration.url
+        : "https://raw.githubusercontent.com/Quantum-surikat-772/awarenessy-app/main/" +
+          (illustration.url || "");
+
+    document.getElementById("dreamIllustrationPv").value =
+      String(illustration.pvIndex || "");
+  }
+  
   // ===== СНОВИТЕКА — УДАЛЕНИЕ ИЛЛЮСТРАЦИИ =====
 
   function deleteDreamIllustration(illustrationId) {

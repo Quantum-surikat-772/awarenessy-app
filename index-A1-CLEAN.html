@@ -2294,7 +2294,7 @@ let topHTML = "";
           font-weight:700;
           margin-bottom:30px;
         ">
-          🎨 Добавить иллюстрацию
+          ${state.dreamIllustrationEditId ? "✏️ Изменить иллюстрацию" : "🎨 Добавить иллюстрацию"}
         </div>
 
         <div style="
@@ -2408,7 +2408,7 @@ let topHTML = "";
             color:#c9a86a;
             border-color:#c9a86a;
           ">
-          💾 Сохранить иллюстрацию
+          ${state.dreamIllustrationEditId ? "💾 Сохранить изменения" : "💾 Сохранить иллюстрацию"}
         </button>
 
         <button class="btn"

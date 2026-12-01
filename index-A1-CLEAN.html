@@ -2163,15 +2163,33 @@ function returnFromDreamIllustrationGuide(){
     if (!Array.isArray(record.illustrations)) {
       record.illustrations = [];
     }
+    
+    if (state.dreamIllustrationEditId) {
+      const illustration = record.illustrations.find(
+        ill => ill.id === state.dreamIllustrationEditId
+      );
 
-    record.illustrations.push({
-      id: "ill_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8),
-      type: "perception_bubble",
-      pvIndex: Number(pv),
-      title: title,
-      url: imageUrl.href,
-      tags: []
-    });
+      if (!illustration) {
+        alert("Редактируемая иллюстрация не найдена.");
+        return;
+      }
+
+      illustration.title = title;
+      illustration.url = imageUrl.href;
+      illustration.pvIndex = Number(pv);
+
+    } else {
+      record.illustrations.push({
+        id: "ill_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8),
+        type: "perception_bubble",
+        pvIndex: Number(pv),
+        title: title,
+        url: imageUrl.href,
+        tags: []
+      });
+    }
+
+    state.dreamIllustrationEditId = null;
 
     record.updatedAt = new Date().toISOString();
     saveDreamteka();
@@ -2643,7 +2661,7 @@ if (state.step === "dream_archive_view") {
         : "Иллюстрации пока не добавлены."}
 
         <button class="btn"
-          onclick="state.step='dream_illustration_add';renderCompass()"
+          onclick="state.dreamIllustrationEditId=null;state.step='dream_illustration_add';renderCompass()"
           style="
             width:100%;
             margin-top:20px;

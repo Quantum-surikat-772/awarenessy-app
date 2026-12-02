@@ -3594,6 +3594,30 @@ margin-bottom:25px;
   >
 </div>
 
+<div style="margin-bottom:24px;text-align:left;">
+  <div style="font-size:20px;color:#c9a86a;margin-bottom:12px;">
+    Теги сновидения (необязательно)
+  </div>
+  <input
+    type="text"
+    id="dreamTagsInput"
+    placeholder="Например: стекло, ваза, прозрачность"
+    style="
+      box-sizing:border-box;
+      width:100%;
+      padding:15px;
+      background:#111;
+      color:#fff;
+      border:1px solid #c9a86a;
+      border-radius:12px;
+      font-size:18px;
+    "
+  >
+  <div style="color:#888;font-size:14px;margin-top:8px;">
+    Разделяй теги запятыми
+  </div>
+</div>
+
 <div style="
 font-size:22px;
 color:#7fd4ff;
@@ -9168,6 +9192,8 @@ function openDreamTextEntry() {
   
   const titleInput = document.getElementById("dreamTitleInput");  
 
+  const tagsInput = document.getElementById("dreamTagsInput");
+
   const record = (dreamteka.dreams || []).find(
     d => d.id === getCurrentDreamRecordId()
   );
@@ -9175,6 +9201,11 @@ function openDreamTextEntry() {
   if (input && record) {
     input.value = record.text || "";
     if (titleInput) titleInput.value = record.title || "";
+    if (tagsInput) {
+      tagsInput.value = Array.isArray(record.tags)
+        ? record.tags.join(", ")
+        : "";
+    }
   }
 }
 
@@ -9192,6 +9223,15 @@ function saveWholeDream() {
   
   const titleInput = document.getElementById("dreamTitleInput");
   const title = titleInput ? titleInput.value.trim() : "";
+  
+  const tagsInput = document.getElementById("dreamTagsInput");
+  const tags = tagsInput
+    ? [...new Set(
+        tagsInput.value.split(",")
+          .map(tag => tag.trim())
+          .filter(Boolean)
+      )]
+    : null;
   
   if (!text) {
     alert("Сначала запиши своё сновидение.");
@@ -9218,6 +9258,7 @@ function saveWholeDream() {
 
     record.text = text;
     record.title = title;
+    if (tags !== null) record.tags = tags;
     record.awarenessLevel = state.dreamAwarenessLevel ?? null;
     record.updatedAt = now;
 
@@ -9245,6 +9286,7 @@ function saveWholeDream() {
       // Содержание сновидения
       text: text,
       title: title,
+      tags: tags || [],
       
       // Иллюстрации сновидения
       illustrations: [],

@@ -3356,6 +3356,27 @@ const dreamsHTML = (dreamteka.dreams || [])
             ${escapeText(dream.title)}
           </div>
         ` : ""}
+
+        ${Array.isArray(dream.tags) && dream.tags.length ? `
+          <div style="
+            display:flex;
+            flex-wrap:wrap;
+            gap:6px;
+            margin-bottom:16px;
+          ">
+            ${dream.tags.map(tag => `
+              <span style="
+                display:inline-block;
+                padding:4px 10px;
+                border:1px solid #555;
+                border-radius:20px;
+                color:#aaa;
+                font-size:14px;
+                overflow-wrap:anywhere;
+              ">${escapeText(tag)}</span>
+            `).join("")}
+          </div>
+        ` : ""}
   
         <div style="
           color:#fff;

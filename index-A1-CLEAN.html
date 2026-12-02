@@ -2142,12 +2142,19 @@ function returnFromDreamIllustrationGuide(){
 
     let imageUrl;
     try {
-      imageUrl = new URL(url);
+      const imageBase = "https://raw.githubusercontent.com/Quantum-surikat-772/awarenessy-app/main/dream-images/";
+
+      const imageAddress = /^https?:\/\//i.test(url)
+        ? url
+        : imageBase + encodeURIComponent(url);
+
+      imageUrl = new URL(imageAddress);
+
       if (imageUrl.protocol !== "https:") {
         throw new Error("Invalid protocol");
       }
     } catch (error) {
-      alert("Укажи полную ссылку на изображение, начинающуюся с https://");
+      alert("Укажи имя файла из dream-images или полную ссылку https://...");
       return;
     }
 

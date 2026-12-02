@@ -3311,6 +3311,18 @@ const dreamsHTML = (dreamteka.dreams || [])
           Сон ${dream.globalNumber ?? "—"} (${dream.dreamIndex ?? "—"})
         </div>
 
+        ${dream.title ? `
+          <div style="
+            color:#c9a86a;
+            font-size:19px;
+            font-weight:600;
+            margin-bottom:16px;
+            overflow-wrap:anywhere;
+          ">
+            ${escapeText(dream.title)}
+          </div>
+        ` : ""}
+  
         <div style="
           color:#fff;
           font-size:17px;

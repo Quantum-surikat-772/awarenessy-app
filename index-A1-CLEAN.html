@@ -2489,6 +2489,50 @@ const dayDreams = selectedDreams.filter(
       ">
         Календарь Сновитеки
       </div>
+      
+      ${calendarTag ? `
+        <div style="
+          margin-bottom:24px;
+          text-align:center;
+          font-size:17px;
+        ">
+          <div style="color:#aaa;margin-bottom:12px;">
+            Поиск по тегу:
+          </div>
+          <div style="
+            display:inline-block;
+            padding:8px 16px;
+            border:1px solid #80609f;
+            border-radius:20px;
+            background:rgba(125,90,165,0.22);
+            color:#e0c8f5;
+            margin-bottom:12px;
+            overflow-wrap:anywhere;
+          ">
+            ${String(calendarTag)
+              .replace(/&/g,"&amp;")
+              .replace(/</g,"&lt;")
+              .replace(/>/g,"&gt;")
+              .replace(/"/g,"&quot;")
+              .replace(/'/g,"&#39;")}
+          </div>
+          <div>
+            <button
+              type="button"
+              onclick="state.dreamTagFilter=null;renderCompass()"
+              style="
+                padding:8px 16px;
+                background:#111;
+                border:1px solid #80609f;
+                border-radius:12px;
+                color:#d5b8f0;
+                font-size:15px;
+                cursor:pointer;
+              "
+            >✕ Показать все даты</button>
+          </div>
+        </div>
+      ` : ""}
 
       <div style="
         display:flex;

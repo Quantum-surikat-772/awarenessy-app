@@ -3319,6 +3319,15 @@ const notesHTML = sortedNoteGroups.length
 // ===== СНОВИТЕКА — СПИСОК СОХРАНЁННЫХ СНОВ =====
 
 const activeDreamTag = state.dreamTagFilter || null;
+
+const matchingDreamCount = (dreamteka.dreams || []).filter(dream =>
+  !activeDreamTag ||
+  (Array.isArray(dream.tags) &&
+    dream.tags.some(tag =>
+      String(tag).toLocaleLowerCase("ru-RU") ===
+      String(activeDreamTag).toLocaleLowerCase("ru-RU")
+    ))
+).length;
   
 const dreamsHTML = (dreamteka.dreams || [])
   .slice()
@@ -3560,7 +3569,9 @@ color:#7fd4ff;
 margin-top:30px;
 margin-bottom:18px;
 ">
-Записи сновидений (${dreamteka.dreams.length})
+${activeDreamTag
+  ? `Найдено сновидений: ${matchingDreamCount} из ${(dreamteka.dreams || []).length}`
+  : `Записи сновидений (${(dreamteka.dreams || []).length})`}
 </div>
 
 <div style="

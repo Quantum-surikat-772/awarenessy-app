@@ -2025,13 +2025,27 @@ function renderDreamCalendarGrid() {
     String(day).padStart(2, "0");
 
   const dayDreams = getDreamsForCalendarDate(calendarDate);
+  
+  const calendarTag = state.dreamTagFilter || null;
 
+  const matchingDreams = dayDreams.filter(dream =>
+    calendarTag &&
+    Array.isArray(dream.tags) &&
+    dream.tags.some(tag =>
+      String(tag).toLocaleLowerCase("ru-RU") ===
+      String(calendarTag).toLocaleLowerCase("ru-RU")
+    )
+  );
+    
     cells += `
       <div
         onclick="selectDreamCalendarDate(${day})"
         style="
         padding:12px 0;
         border:1px solid #333;
+        box-shadow:${calendarTag && matchingDreams.length
+          ? "inset 0 0 0 100px rgba(125,90,165,0.30)"
+          : "none"};
         background:${state.dreamSelectedDate === state.dreamCalendarMonth + "-" + String(day).padStart(2, "0") ? "#342710" : "transparent"};
         outline:${new Date(year, month - 1, day).toDateString() === new Date().toDateString() ? "2px solid #fff" : "none"};
         border-radius:8px;
@@ -2045,6 +2059,15 @@ function renderDreamCalendarGrid() {
         font-weight:${dayDreams.length ? "700" : "400"};
       ">
         ${day}
+        
+        ${calendarTag && matchingDreams.length ? `
+          <div style="
+            font-size:11px;
+            color:#d5b8f0;
+            margin-top:3px;
+          ">× ${matchingDreams.length}</div>
+        ` : ""}
+
       </div>
     `;
   }
@@ -2431,8 +2454,18 @@ let topHTML = "";
 
 if (state.step === "dream_calendar") {
 
-const selectedDreams =
-  getDreamsForCalendarDate(state.dreamSelectedDate);
+const calendarTag = state.dreamTagFilter || null;
+
+const selectedDreams = getDreamsForCalendarDate(
+  state.dreamSelectedDate
+).filter(dream =>
+  !calendarTag ||
+  (Array.isArray(dream.tags) &&
+    dream.tags.some(tag =>
+      String(tag).toLocaleLowerCase("ru-RU") ===
+      String(calendarTag).toLocaleLowerCase("ru-RU")
+    ))
+);
 
 const nightDreams = selectedDreams.filter(
   d => (d.periodType || "night") === "night"

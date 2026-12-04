@@ -3241,9 +3241,19 @@ const notesHTML = sortedNoteGroups.length
 
 // ===== СНОВИТЕКА — СПИСОК СОХРАНЁННЫХ СНОВ =====
 
+const activeDreamTag = state.dreamTagFilter || null;
+  
 const dreamsHTML = (dreamteka.dreams || [])
   .slice()
   .reverse()
+  .filter(dream =>
+    !activeDreamTag ||
+    (Array.isArray(dream.tags) &&
+      dream.tags.some(tag =>
+        String(tag).toLocaleLowerCase("ru-RU") ===
+        String(activeDreamTag).toLocaleLowerCase("ru-RU")
+      ))
+  )
   .map(dream => {
 
     const date = dream.createdAt
@@ -3365,15 +3375,22 @@ const dreamsHTML = (dreamteka.dreams || [])
             margin-bottom:16px;
           ">
             ${dream.tags.map(tag => `
-              <span style="
-                display:inline-block;
-                padding:4px 10px;
-                border:1px solid #555;
-                border-radius:20px;
-                color:#aaa;
-                font-size:14px;
-                overflow-wrap:anywhere;
-              ">${escapeText(tag)}</span>
+              <button
+                type="button"
+                onclick="event.stopPropagation();state.dreamTagFilter=decodeURIComponent('${encodeURIComponent(String(tag)).replace(/'/g,"%27")}');renderCompass();"
+                style="
+                  display:inline-block;
+                  padding:4px 10px;
+                  background:#111;
+                  border:1px solid #555;
+                  border-radius:20px;
+                  color:#aaa;
+                  font-size:14px;
+                  font-family:inherit;
+                  cursor:pointer;
+                  overflow-wrap:anywhere;
+                "
+              >${escapeText(tag)}</button>
             `).join("")}
           </div>
         ` : ""}
@@ -3414,6 +3431,35 @@ margin-bottom:25px;
 Сновитека
 </div>
 
+${activeDreamTag ? `
+  <div style="
+    margin-bottom:24px;
+    text-align:center;
+    color:#c9a86a;
+    font-size:17px;
+  ">
+    Выбранный тег:
+    <span style="color:#fff;">
+      ${escapeText(activeDreamTag)}
+    </span>
+    <button
+      type="button"
+      onclick="state.dreamTagFilter=null;renderCompass()"
+      style="
+        display:inline-block;
+        margin-left:8px;
+        padding:8px 12px;
+        background:#111;
+        border:1px solid #c9a86a;
+        border-radius:12px;
+        color:#c9a86a;
+        font-size:15px;
+        cursor:pointer;
+      "
+    >✕ Показать все</button>
+  </div>
+` : ""}
+  
 <div style="
 font-size:21px;
 color:#7fd4ff;

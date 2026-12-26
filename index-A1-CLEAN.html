@@ -4539,7 +4539,8 @@ color:#fff;
 &nbsp;
 ${CLUSTER_ICONS[loc.cluster] || "✨"}
 &nbsp;
-${loc.cluster || "Не указано"}
+${escapeHTML(loc.cluster || "Не указано")}
+${renderDreamLocationEditRows(loc)}
 </div>
 
 `).join("")}
@@ -9409,6 +9410,73 @@ function openSavedDreamRecord(dreamIndex) {
 }
 
 // ===== СНОВИТЕКА — ОТКРЫТИЕ АРХИВНОГО СНОВИДЕНИЯ =====
+
+function editDreamLocationValue(index, key) {
+  const id = state.dreamResearchViewId || getCurrentDreamRecordId();
+  const research = dreamteka.researchByDreamId?.[id];
+  const loc = state.dreamLocations[index];
+  if (!research || !loc || !research.locations[index] || research.locations[index].letter !== loc.letter) return;
+  const dirs = {n:"Север",ne:"Северо-восток",e:"Восток",se:"Юго-восток",s:"Юг",sw:"Юго-запад",w:"Запад",nw:"Северо-запад",c:"Дом"};
+  const clusters = [...CLUSTER_CATALOG, ...discoveredClusters];
+  const fields = {
+    time:["Время суток",Object.entries(TIME_LABELS),loc.time],
+    home:["Направление Дома",Object.entries(dirs),loc.home],
+    ring:["Дистанция",[[0,"Дом"],[1,"Близко"],[2,"Далеко"],[3,"Очень далеко"]].filter(x=>loc.home==="c"?x[0]===0:x[0]!==0),loc.ring],
+    level:["Уровень",[[3,"Бесконечность"],[2,"Высоко"],[1,"Низко"],[0,"Поверхность"],[-1,"Мелко"],[-2,"Глубоко"],[-3,"Бездна"]],loc.level],
+    emotion:["Эмоциональное состояние",EMOTIONS.map(e=>[e.color,e.title]),loc.emotion],
+    cluster:["Кластер",clusters.map(c=>[c.id,c.title]),loc.clusterId],
+    transformations:["Трансформации",null,research.transformations?.[loc.letter]],
+    anomalies:["Аномалии",null,research.anomalies?.[loc.letter]]
+  };
+  const field = fields[key]; if (!field) return;
+  const dialog = document.createElement("dialog");
+  dialog.style.cssText="background:#111;color:#fff;border:1px solid #b388ff;border-radius:16px;padding:20px;max-width:85vw;width:340px";
+  const heading=document.createElement("h3"); heading.textContent="ПВ "+loc.letter+" — "+field[0]; dialog.append(heading);
+  const input=document.createElement(field[1]?"select":"input");
+  input.style.cssText="width:100%;padding:12px;background:#222;color:white;border:1px solid #777;border-radius:8px;box-sizing:border-box";
+  if(field[1]){
+    const empty=new Option("Выбери значение","");empty.disabled=true;input.add(empty);
+    for(const [v,label] of field[1]) input.add(new Option(label,String(v)));
+    input.value=field[2]==null?"":String(field[2]);if(input.selectedIndex<0)input.selectedIndex=0;
+  }else{input.type="number";input.min="0";input.step="1";input.value=field[2]??"";}
+  dialog.append(input);
+  const save=document.createElement("button"),cancel=document.createElement("button");
+  save.className=cancel.className="btn";save.textContent="Сохранить";cancel.textContent="Отменить";
+  save.style.marginTop=cancel.style.marginTop="12px";
+  dialog.append(save,cancel);document.body.append(dialog);
+  dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+  cancel.onclick=()=>dialog.close();
+  save.onclick=()=>{
+    if(input.value==="")return;
+    const value=field[1]?input.value:Number(input.value);
+    if(!field[1]&&(!Number.isSafeInteger(value)||value<0))return;
+    const next=JSON.parse(JSON.stringify(research));
+    const target=next.locations[index];
+    if(key==="transformations"||key==="anomalies"){next[key]={...next[key],[loc.letter]:value};}
+    else if(key==="cluster"){const c=clusters.find(c=>c.id===value);if(!c)return;Object.assign(target,{clusterId:c.id,clusterGroup:c.group,cluster:c.title,clusterCustom:c.status==="candidate"?c.title:""});}
+    else if(key==="emotion"){const e=EMOTIONS.find(e=>e.color===value);if(!e)return;Object.assign(target,{emotion:e.color,energy:e.energy});}
+    else if(key==="home"){target.home=value;target.beam=value==="c"?"c":opposite(value);if(value==="c")target.ring=0;else if(!target.ring){alert("После изменения направления уточни дистанцию.");target.ring=null;}}
+    else target[key]=["ring","level"].includes(key)?Number(value):value;
+    next.updatedAt=new Date().toISOString();
+    const previous=dreamteka.researchByDreamId;
+    dreamteka.researchByDreamId={...previous,[id]:next};
+    try{saveDreamteka();}catch(e){dreamteka.researchByDreamId=previous;alert("Изменения не сохранены.");return;}
+    state.dreamLocations=JSON.parse(JSON.stringify(next.locations));
+    state.dreamTransformations={...next.transformations};state.dreamAnomalies={...next.anomalies};
+    if(key==="home"||key==="ring")state.step="dream_map";
+    dialog.close();renderCompass();
+  };
+  dialog.showModal();
+}
+function renderDreamLocationEditRows(loc) {
+  const index=state.dreamLocations.indexOf(loc);
+  const id=state.dreamResearchViewId||getCurrentDreamRecordId();
+  const research=dreamteka.researchByDreamId?.[id];
+  if(!research?.locations?.[index])return "";
+  const dirs={n:"Север",ne:"Северо-восток",e:"Восток",se:"Юго-восток",s:"Юг",sw:"Юго-запад",w:"Запад",nw:"Северо-запад",c:"Дом"};
+  const fields=[["time","Время суток",TIME_LABELS[loc.time]],["home","Направление Дома",dirs[loc.home]],["ring","Дистанция",["Дом","Близко","Далеко","Очень далеко"][loc.ring]],["level","Уровень",loc.level],["emotion","Состояние",EMOTIONS.find(e=>e.color===loc.emotion)?.title],["transformations","Трансформации",research.transformations?.[loc.letter]],["anomalies","Аномалии",research.anomalies?.[loc.letter]],["cluster","Кластер",loc.cluster]];
+  return fields.map(([key,label,value])=>`<div style="display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;margin:6px 0;color:#ddd"><span>${label}: ${escapeHTML(String(value??"Не указано"))}</span><button aria-label="Редактировать ${label}" style="background:transparent;color:#b388ff;border:0;font-size:20px;min-width:44px;min-height:44px" onclick="editDreamLocationValue(${index},'${key}')">✎</button></div>`).join("");
+}
 
 function loadSavedDreamResearch(id) {
   const research = dreamteka.researchByDreamId?.[id];

@@ -4331,13 +4331,13 @@ ${state.cumulativeLKS ? `<div>Исследований: <b>${new Set(state.dream
 <div>
 Трансформаций:
 <b>${Object.values(state.dreamTransformations || {})
-.reduce((a,b)=>a+b,0)}</b>
+.reduce((a,b)=>a+b,0)}</b> <button aria-label="Редактировать" style="background:transparent;color:#b388ff;border:0;font-size:20px;min-width:44px;min-height:44px" onclick="editDreamSummaryCounts('transformations')">✎</button>
 </div>
 
 <div>
 Аномалий:
 <b>${Object.values(state.dreamAnomalies || {})
-.reduce((a,b)=>a+b,0)}</b>
+.reduce((a,b)=>a+b,0)}</b> <button aria-label="Редактировать" style="background:transparent;color:#b388ff;border:0;font-size:20px;min-width:44px;min-height:44px" onclick="editDreamSummaryCounts('anomalies')">✎</button>
 </div>`}
 
 </div>
@@ -4374,6 +4374,7 @@ ${CLUSTER_ICONS[loc.cluster] || "✨"}
 &nbsp;
 
 ${loc.cluster || "Не указано"}
+${!state.cumulativeLKS ? `<button aria-label="Редактировать Кластер" style="background:transparent;color:#b388ff;border:0;font-size:20px;min-width:44px;min-height:44px" onclick="editDreamLocationValue(${state.dreamLocations.indexOf(loc)},'cluster')">✎</button>`:""}
 
 </div>
 
@@ -9413,6 +9414,31 @@ function dreamEditButtons(dialog, save, cancel) {
   for(const b of [save,cancel]){b.style.cssText="width:100%;min-width:0;font-size:16px;margin:0";}
   save.style.color="#7fd4ff";cancel.style.color="#b388ff";
   row.append(save,cancel);dialog.append(row);
+}
+function editDreamSummaryCounts(key) {
+  if(!["transformations","anomalies"].includes(key)||state.cumulativeLKS)return;
+  const id=state.dreamResearchViewId||getCurrentDreamRecordId();
+  const research=dreamteka.researchByDreamId?.[id];if(!research)return;
+  const dialog=document.createElement("dialog");
+  dialog.style.cssText="background:#111;color:#fff;border:1px solid #b388ff;border-radius:16px;padding:20px;max-width:85vw;width:340px;max-height:80vh;overflow:auto";
+  const title=document.createElement("h3");title.textContent=key==="transformations"?"Трансформации":"Аномалии";dialog.append(title);
+  const values={...research[key]};const total=document.createElement("div");
+  const refresh=()=>{total.textContent="Всего: "+Object.values(values).reduce((a,b)=>a+b,0);};
+  for(const loc of research.locations){
+    const label=document.createElement("div");label.textContent="ПВ "+loc.letter+" — "+(loc.cluster||"Не указано");dialog.append(label);
+    const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;justify-content:center;gap:16px;margin:8px 0 16px";
+    const count=document.createElement("span");count.textContent=values[loc.letter]??"—";
+    for(const delta of [-1,1]){
+      const b=document.createElement("button");b.className="btn";b.textContent=delta<0?"−":"+";b.style.cssText="width:48px;min-width:44px;margin:0";
+      b.onclick=()=>{const v=Math.max(0,(values[loc.letter]??0)+delta);if(!Number.isSafeInteger(v))return;values[loc.letter]=v;count.textContent=v;refresh();};
+      row.append(b);if(delta<0)row.append(count);
+    }dialog.append(row);
+  }
+  refresh();dialog.append(total);
+  const save=document.createElement("button"),cancel=document.createElement("button");save.className=cancel.className="btn";save.textContent="Сохранить";cancel.textContent="Отменить";
+  dreamEditButtons(dialog,save,cancel);document.body.append(dialog);dialog.addEventListener("close",()=>dialog.remove(),{once:true});cancel.onclick=()=>dialog.close();
+  save.onclick=()=>{const previous=dreamteka.researchByDreamId;if(previous[id]!==research){alert("Исследование изменилось. Открой редактор снова.");return;}const next={...research,[key]:values,updatedAt:new Date().toISOString()};dreamteka.researchByDreamId={...previous,[id]:next};try{saveDreamteka();}catch(e){dreamteka.researchByDreamId=previous;alert("Изменения не сохранены.");return;}if(key==="transformations")state.dreamTransformations={...values};else state.dreamAnomalies={...values};dialog.close();renderCompass();};
+  dialog.showModal();
 }
 function editSavedDreamTransits() {
   const id=state.dreamResearchViewId||getCurrentDreamRecordId();

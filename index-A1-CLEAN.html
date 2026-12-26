@@ -9036,6 +9036,33 @@ renderCompass();
 }
 
 // Persistent research, keyed by stable dream ID, including dreams without text.
+function syncDreamAwareness(id, level) {
+  const record = (dreamteka.dreams || []).find(d => d.id === id);
+  const research = dreamteka.researchByDreamId?.[id];
+  const value = level ?? null;
+  if (record && record.awarenessLevel !== value) {
+    record.awarenessLevel = value;
+    record.updatedAt = new Date().toISOString();
+  }
+  if (research && research.awarenessLevel !== value) {
+    research.awarenessLevel = value;
+    research.updatedAt = new Date().toISOString();
+  }
+}
+function reconcileMissingDreamAwareness() {
+  let changed = false;
+  for (const record of dreamteka.dreams || []) {
+    const research = dreamteka.researchByDreamId?.[record.id];
+    if (!research) continue;
+    if (record.awarenessLevel == null && research.awarenessLevel != null) {
+      syncDreamAwareness(record.id, research.awarenessLevel); changed = true;
+    } else if (research.awarenessLevel == null && record.awarenessLevel != null) {
+      syncDreamAwareness(record.id, record.awarenessLevel); changed = true;
+    }
+  }
+  if (changed) saveDreamteka();
+}
+
 function persistDreamResearch(stage) {
   if (!state.dreamSessionId || !state.dreamLocations.length || state.dreamArchiveRecordId) return;
   const id = getCurrentDreamRecordId();
@@ -9052,7 +9079,10 @@ function persistDreamResearch(stage) {
   if (["anomalies","clusters","complete"].includes(stage))
     next.anomalies = Object.fromEntries(next.locations.map(loc=>[loc.letter,state.dreamAnomalies?.[loc.letter] ?? 0]));
   dreamteka.researchByDreamId = {...previous,[id]:next};
-  try { saveDreamteka(); } catch(e) {
+  const record = (dreamteka.dreams || []).find(d => d.id === id);
+  const oldRecord = record ? {...record} : null;
+  try { syncDreamAwareness(id, next.awarenessLevel); saveDreamteka(); } catch(e) {
+    if (record) Object.assign(record, oldRecord);
     dreamteka.researchByDreamId = previous;
     alert("Не удалось сохранить исследование СНА. Проверь доступное место в хранилище.");
     throw e;
@@ -9362,6 +9392,7 @@ function openSavedDreamRecord(dreamIndex) {
     return;
   }
 
+  reconcileMissingDreamAwareness();
   // Восстанавливаем номер и степень осознанности
   state.dreamIndex = Number(record.dreamIndex);
   state.dreamAwarenessLevel = record.awarenessLevel ?? null;
@@ -9384,6 +9415,7 @@ function openArchivedDreamRecord(recordId) {
     return;
   }
 
+  reconcileMissingDreamAwareness();
   state.dreamArchiveRecordId = record.id;
 
   state.step = "dream_archive_view";
@@ -9506,6 +9538,7 @@ function saveWholeDream() {
 
   }
 
+  syncDreamAwareness(id, state.dreamAwarenessLevel);
   saveDreamteka();
 
   alert("Сновидение сохранено в Сновитеке!");

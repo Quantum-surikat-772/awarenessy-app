@@ -6579,6 +6579,7 @@ function restoreActiveDreamSession() {
 // ===== СНОВИТЕКА — ПРОДОЛЖЕНИЕ ЗАПИСИ =====
 
 function continueDreamSession() {
+  state.dreamResearchViewId=null;
 
   // Восстанавливаем сохранённый период
   if (!restoreActiveDreamSession()) {
@@ -6620,6 +6621,7 @@ function continueDreamSession() {
   }
 
 function saveDreamCount(){
+state.dreamResearchViewId=null;
 
 const input =
 document.getElementById("dreamCountInput");
@@ -9440,6 +9442,15 @@ function editDreamLocationValue(index, key) {
     input.value=field[2]==null?"":String(field[2]);if(input.selectedIndex<0)input.selectedIndex=0;
   }else{input.type="number";input.min="0";input.step="1";input.value=field[2]??"";}
   dialog.append(input);
+  let distanceInput=null;
+  if(key==="home"){
+    distanceInput=document.createElement("select");
+    distanceInput.style.cssText=input.style.cssText;
+    for(const [v,label] of [[0,"Дом"],[1,"Близко"],[2,"Далеко"],[3,"Очень далеко"]])distanceInput.add(new Option(label,String(v)));
+    distanceInput.value=String(loc.ring??0);
+    const refresh=()=>{distanceInput.disabled=input.value==="c";if(input.value==="c")distanceInput.value="0";else if(distanceInput.value==="0")distanceInput.value="";};
+    input.onchange=refresh;refresh();dialog.append(distanceInput);
+  }
   const save=document.createElement("button"),cancel=document.createElement("button");
   save.className=cancel.className="btn";save.textContent="Сохранить";cancel.textContent="Отменить";
   save.style.marginTop=cancel.style.marginTop="12px";
@@ -9455,7 +9466,7 @@ function editDreamLocationValue(index, key) {
     if(key==="transformations"||key==="anomalies"){next[key]={...next[key],[loc.letter]:value};}
     else if(key==="cluster"){const c=clusters.find(c=>c.id===value);if(!c)return;Object.assign(target,{clusterId:c.id,clusterGroup:c.group,cluster:c.title,clusterCustom:c.status==="candidate"?c.title:""});}
     else if(key==="emotion"){const e=EMOTIONS.find(e=>e.color===value);if(!e)return;Object.assign(target,{emotion:e.color,energy:e.energy});}
-    else if(key==="home"){target.home=value;target.beam=value==="c"?"c":opposite(value);if(value==="c")target.ring=0;else if(!target.ring){alert("После изменения направления уточни дистанцию.");target.ring=null;}}
+    else if(key==="home"){if(value!=="c"&&(!distanceInput.value||distanceInput.value==="0")){alert("Уточни дистанцию.");return;}target.home=value;target.beam=value==="c"?"c":opposite(value);target.ring=value==="c"?0:Number(distanceInput.value);}
     else target[key]=["ring","level"].includes(key)?Number(value):value;
     next.updatedAt=new Date().toISOString();
     const previous=dreamteka.researchByDreamId;
@@ -9659,6 +9670,7 @@ function saveWholeDream() {
 
 function addNextDream(){
 
+state.dreamResearchViewId=null;
 state.dreamIndex++;
 state.dreamAwarenessLevel = null;
   

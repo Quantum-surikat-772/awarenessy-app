@@ -9035,6 +9035,30 @@ renderCompass();
 
 }
 
+// Persistent research, keyed by stable dream ID, including dreams without text.
+function persistDreamResearch(stage) {
+  if (!state.dreamSessionId || !state.dreamLocations.length || state.dreamArchiveRecordId) return;
+  const id = getCurrentDreamRecordId();
+  const previous = dreamteka.researchByDreamId || {};
+  const old = previous[id] || {};
+  const clone = value => JSON.parse(JSON.stringify(value));
+  const next = {...old, version:1, dreamId:id, sessionId:state.dreamSessionId,
+    dreamIndex:state.dreamIndex, awarenessLevel:state.dreamAwarenessLevel ?? null,
+    locations:clone(state.dreamLocations), stage, updatedAt:new Date().toISOString()};
+  if (["transits","transformations","anomalies","clusters","complete"].includes(stage))
+    next.transits = {types:clone(state.dreamTransitTypes || []), custom:state.dreamTransitCustom || ""};
+  if (["transformations","anomalies","clusters","complete"].includes(stage))
+    next.transformations = Object.fromEntries(next.locations.map(loc=>[loc.letter,state.dreamTransformations?.[loc.letter] ?? 0]));
+  if (["anomalies","clusters","complete"].includes(stage))
+    next.anomalies = Object.fromEntries(next.locations.map(loc=>[loc.letter,state.dreamAnomalies?.[loc.letter] ?? 0]));
+  dreamteka.researchByDreamId = {...previous,[id]:next};
+  try { saveDreamteka(); } catch(e) {
+    dreamteka.researchByDreamId = previous;
+    alert("Не удалось сохранить исследование СНА. Проверь доступное место в хранилище.");
+    throw e;
+  }
+}
+
 function saveDreamLocationAndNext(){
 
 state.dreamLocations.push({
@@ -9042,6 +9066,7 @@ state.dreamLocations.push({
 letter:["А","Б","В","Г","Д"][state.dreamLocationIndex - 1] || "?"
 });
 
+persistDreamResearch("locations");
 state.dreamLocationIndex++;
 
 state.dreamCurrent = {};
@@ -9077,6 +9102,7 @@ state.dreamAnomalies = {};
 
 state.dreamAttentionStage = "transits";
 
+persistDreamResearch("locations");
 state.step = "dream_attention";
 
 renderCompass();
@@ -9547,6 +9573,7 @@ document.getElementById("dreamTransitCustomInput");
 state.dreamTransitCustom =
 input ? input.value.trim() : "";
 
+persistDreamResearch("transits");
 state.dreamAttentionStage = "transformations";
 
 renderCompass();
@@ -9619,6 +9646,7 @@ Number(value || 0);
 
 function saveDreamTransformations(){
 
+persistDreamResearch("transformations");
 state.dreamAttentionStage = "anomalies";
 
 renderCompass();
@@ -9627,6 +9655,7 @@ renderCompass();
 
 function saveDreamAnomalies(){
 
+persistDreamResearch("anomalies");
 state.dreamAttentionStage = "clusters";
 state.dreamClusterIndex = 0;
 
@@ -9704,6 +9733,7 @@ state.dreamAttentionStage = "clusters";
 
 }
 
+persistDreamResearch(state.dreamClusterIndex >= state.dreamLocations.length ? "complete" : "clusters");
 renderCompass();
 
 setTimeout(()=>{
@@ -9751,6 +9781,7 @@ state.dreamAttentionStage = "clusters";
 
 }
 
+persistDreamResearch(state.dreamClusterIndex >= state.dreamLocations.length ? "complete" : "clusters");
 renderCompass();
 
 setTimeout(()=>{
@@ -10744,6 +10775,7 @@ state.dreamAttentionStage = "clusters";
 
 }
 
+persistDreamResearch(state.dreamClusterIndex >= state.dreamLocations.length ? "complete" : "clusters");
 renderCompass();
 
 setTimeout(()=>{

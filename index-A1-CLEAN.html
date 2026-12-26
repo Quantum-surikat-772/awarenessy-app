@@ -5134,6 +5134,8 @@ margin-bottom:16px;
 Внимание во сне
 </div>
 
+<details style="margin:12px auto;text-align:left;max-width:360px"><summary style="color:#b388ff">Уточнить сохранённые параметры ✎</summary>${state.dreamLocations.map(loc=>`<div style="margin:12px 0"><b>ПВ ${escapeHTML(loc.letter)}</b>${renderDreamLocationEditRows(loc)}</div>`).join("")}</details>
+
 ${stage === "transits" ? `
 
 <div class="dreamTitle" style="
@@ -9472,6 +9474,7 @@ function editDreamLocationValue(index, key) {
     anomalies:["Аномалии",null,research.anomalies?.[loc.letter]]
   };
   const field = fields[key]; if (!field) return;
+  if(state.step==="dream_attention"){const custom=document.getElementById("dreamTransitCustomInput");if(custom)state.dreamTransitCustom=custom.value;}
   const dialog = document.createElement("dialog");
   dialog.style.cssText="background:#111;color:#fff;border:1px solid #b388ff;border-radius:16px;padding:20px;max-width:85vw;width:340px";
   const heading=document.createElement("h3"); heading.textContent="ПВ "+loc.letter+" — "+field[0]; dialog.append(heading);
@@ -9512,8 +9515,8 @@ function editDreamLocationValue(index, key) {
     const previous=dreamteka.researchByDreamId;
     dreamteka.researchByDreamId={...previous,[id]:next};
     try{saveDreamteka();}catch(e){dreamteka.researchByDreamId=previous;alert("Изменения не сохранены.");return;}
-    if(state.cumulativeLKS){state.dreamLocations=collectCumulativeDreamLocations(dreamteka.researchByDreamId);}else{state.dreamLocations=JSON.parse(JSON.stringify(next.locations));state.dreamTransformations={...next.transformations};state.dreamAnomalies={...next.anomalies};}
-    if(key==="home"||key==="ring")state.step="dream_map";
+    if(state.cumulativeLKS){state.dreamLocations=collectCumulativeDreamLocations(dreamteka.researchByDreamId);}else if(state.step==="dream_attention"){state.dreamLocations[sourceIndex]=JSON.parse(JSON.stringify(target));if(key==="transformations")state.dreamTransformations[loc.letter]=value;if(key==="anomalies")state.dreamAnomalies[loc.letter]=value;}else{state.dreamLocations=JSON.parse(JSON.stringify(next.locations));state.dreamTransformations={...next.transformations};state.dreamAnomalies={...next.anomalies};}
+    if((key==="home"||key==="ring")&&state.step!=="dream_attention")state.step="dream_map";
     dialog.close();renderCompass();
   };
   dialog.showModal();
@@ -9525,7 +9528,8 @@ function renderDreamLocationEditRows(loc) {
   if(!research?.locations?.[loc.sourceIndex??index])return "";
   const dirs={n:"Север",ne:"Северо-восток",e:"Восток",se:"Юго-восток",s:"Юг",sw:"Юго-запад",w:"Запад",nw:"Северо-запад",c:"Дом"};
   const fields=[["time","Время суток",TIME_LABELS[loc.time]],["home","Направление Дома",dirs[loc.home]],["ring","Дистанция",["Дом","Близко","Далеко","Очень далеко"][loc.ring]],["level","Уровень",({3:"Бесконечность",2:"Высоко",1:"Низко",0:"Поверхность",[-1]:"Мелко",[-2]:"Глубоко",[-3]:"Бездна"})[loc.level]],["emotion","Состояние",EMOTIONS.find(e=>e.color===loc.emotion)?.title],["transformations","Трансформации",research.transformations?.[loc.letter]],["anomalies","Аномалии",research.anomalies?.[loc.letter]],["cluster","Кластер",loc.cluster]];
-  return (state.cumulativeLKS?`<div style="color:#c9a86a">${escapeHTML(cumulativeDreamLabel(loc))}</div>`:"")+fields.map(([key,label,value])=>`<div style="display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;margin:6px 0;color:#ddd"><span>${label}: ${escapeHTML(String(value??"Не указано"))}</span><button aria-label="Редактировать ${label}" style="background:transparent;color:#b388ff;border:0;font-size:20px;min-width:44px;min-height:44px" onclick="editDreamLocationValue(${index},'${key}')">✎</button></div>`).join("");
+  const visibleFields=state.step==="dream_attention"?fields.filter(([key])=>!["transformations","anomalies","cluster"].includes(key)|| (key==="cluster"?!!loc.cluster:research[key]?.[loc.letter]!=null)):fields;
+  return (state.cumulativeLKS?`<div style="color:#c9a86a">${escapeHTML(cumulativeDreamLabel(loc))}</div>`:"")+visibleFields.map(([key,label,value])=>`<div style="display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;margin:6px 0;color:#ddd"><span>${label}: ${escapeHTML(String(value??"Не указано"))}</span><button aria-label="Редактировать ${label}" style="background:transparent;color:#b388ff;border:0;font-size:20px;min-width:44px;min-height:44px" onclick="editDreamLocationValue(${index},'${key}')">✎</button></div>`).join("");
 }
 
 function loadSavedDreamResearch(id) {

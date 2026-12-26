@@ -1515,7 +1515,7 @@ settingsBtn.style.opacity = 1;
 }, lines.length * 700 + 800);
 
 document.getElementById("settingsBtn").onclick = function(){
-openReminderSettings();
+openDataSettingsHub();
 };
 
 msg.style.opacity = 1;
@@ -10779,5 +10779,52 @@ behavior:"smooth"
 
 </div>
 
+
+<script src="awarenessy-backup.js"></script>
+<script>
+(function(){
+"use strict";
+const labels={
+ru:["Настройки","Напоминания Эмиссара","Управление данными","Твой накопленный опыт принадлежит тебе.","Создать резервную копию","Восстановить данные","Объединить данные","Вернуться","В разработке","Запрошено сохранение файла. Проверь папку загрузок.","Не удалось создать копию. Данные не изменены."],
+en:["Settings","Emissary reminders","Data management","Your accumulated experience belongs to you.","Create backup","Restore data","Merge data","Back","In development","File download requested. Check your downloads.","Backup failed. Data was not changed."],
+es:["Ajustes","Recordatorios del Emisario","Gestión de datos","Tu experiencia acumulada te pertenece.","Crear copia de seguridad","Restaurar datos","Combinar datos","Volver","En desarrollo","Descarga solicitada. Comprueba tus descargas.","No se pudo crear la copia. Los datos no han cambiado."]
+};
+let panel;
+function show(mode){
+ const l=labels[state.lang]||labels.ru;
+ if(!panel){
+  panel=document.createElement("section");
+  panel.setAttribute("role","dialog");
+  panel.setAttribute("aria-modal","true");
+  panel.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#000;color:#eee;overflow:auto;padding:24px 18px;box-sizing:border-box;font-family:inherit;";
+  document.body.appendChild(panel);
+ }
+ panel.replaceChildren();
+ const content=document.createElement("div");
+ content.style.cssText="max-width:500px;margin:auto;display:flex;flex-direction:column;gap:16px;text-align:center;";
+ panel.appendChild(content);
+ function line(tag,txt,color){const e=document.createElement(tag);e.textContent=txt;e.style.color=color;content.appendChild(e);return e;}
+ function button(txt,action,disabled=false){const e=document.createElement("button");e.type="button";e.textContent=txt;e.disabled=disabled;e.style.cssText="min-height:50px;padding:12px;border:1px solid #76658f;border-radius:12px;background:#131117;color:#e3d6f1;font:inherit;opacity:"+(disabled?".5":"1");e.onclick=action;content.appendChild(e);}
+ line("div","ОСоЗНАЙКА!","#bc94dd");
+ line("h2",mode==="hub"?l[0]:l[2],"#65c8ef");
+ if(mode==="hub"){
+  button(l[1],()=>openReminderSettings());
+  button(l[2],()=>show("data"));
+  button(l[7],()=>{panel.remove();panel=null;});
+ }else{
+  line("p",l[3],"#d5d5d5");
+  const status=document.createElement("p");status.setAttribute("role","status");
+  button(l[4],()=>{try{window.AwarenessyBackup.download(localStorage);status.textContent=l[9];}catch(e){status.textContent=l[10];}});
+  button(l[5]+" · "+l[8],null,true);
+  button(l[6]+" · "+l[8],null,true);
+  button(l[7],()=>show("hub"));
+  content.appendChild(status);
+ }
+ panel.setAttribute("aria-label",mode==="hub"?l[0]:l[2]);
+ content.querySelector("button")?.focus();
+}
+window.openDataSettingsHub=()=>show("hub");
+})();
+</script>
 </body>
 </html>

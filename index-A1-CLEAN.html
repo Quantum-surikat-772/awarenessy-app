@@ -1136,6 +1136,7 @@ dreamSessionDate: null,
 dreamSelectedDate: null,
 dreamSelectedPeriod: null,
 dreamArchiveRecordId: null,
+dreamResearchViewId: null,
 
 // ===== СНОВИТЕКА — КАЛЕНДАРЬ =====
 dreamCalendarMonth: null,
@@ -2818,6 +2819,7 @@ if (state.step === "dream_archive_view") {
         </div>
       </div>
 
+      ${dreamteka.researchByDreamId?.[state.dreamArchiveRecordId]?.locations?.length ? `<button class="btn" style="width:100%;margin-bottom:16px;color:#b388ff;border-color:#b388ff;" onclick="openArchivedDreamResearch()">Исследование СНА</button>` : ""}
       <button class="btn"
         onclick="state.dreamAwarenessLevel=(dreamteka.dreams||[]).find(d=>d.id===state.dreamArchiveRecordId)?.awarenessLevel??null;openDreamTextEntry()"
         style="width:100%;margin-bottom:16px;color:#c9a86a;border-color:#c9a86a;">
@@ -4388,6 +4390,7 @@ ${loc.cluster || "Не указано"}
 
 </div>
 
+${state.dreamArchiveRecordId && state.dreamResearchViewId ? `<button class="btn" onclick="closeArchivedDreamResearch()">Вернуться к сновидению</button>` : `
 <button class="btn"
 style="
 border:1px solid #b388ff;
@@ -4416,6 +4419,7 @@ onclick="addNextDream()">
 onclick="returnToIntro()">
 ЦЕНТР
 </button>
+`}
 
 <div style="
 margin-top:18px;
@@ -9397,12 +9401,47 @@ function openSavedDreamRecord(dreamIndex) {
   state.dreamIndex = Number(record.dreamIndex);
   state.dreamAwarenessLevel = record.awarenessLevel ?? null;
 
+  if (loadSavedDreamResearch(record.id)) { renderCompass(); return; }
+  state.dreamResearchViewId = null;
   // Открываем исследование выбранного сновидения
   state.step = "dream_location_count";
   renderCompass();
 }
 
 // ===== СНОВИТЕКА — ОТКРЫТИЕ АРХИВНОГО СНОВИДЕНИЯ =====
+
+function loadSavedDreamResearch(id) {
+  const research = dreamteka.researchByDreamId?.[id];
+  if (!research || !Array.isArray(research.locations) || !research.locations.length) return false;
+  const copy = v => JSON.parse(JSON.stringify(v));
+  state.dreamLocations = copy(research.locations);
+  state.dreamLocationTotal = research.locations.length;
+  state.dreamTransitTypes = copy(research.transits?.types || []);
+  state.dreamTransitCustom = research.transits?.custom || "";
+  state.dreamTransformations = copy(research.transformations || {});
+  state.dreamAnomalies = copy(research.anomalies || {});
+  state.dreamAwarenessLevel = research.awarenessLevel ?? null;
+  state.selectedDreamSector = null;
+  state.dreamResearchViewId = id;
+  state.step = "dream_map";
+  return true;
+}
+let archivedResearchReturnState = null;
+function openArchivedDreamResearch() {
+  const id = state.dreamArchiveRecordId;
+  if (!id || archivedResearchReturnState) return;
+  const snapshot = {...state};
+  if (!loadSavedDreamResearch(id)) return;
+  archivedResearchReturnState = snapshot;
+  renderCompass();
+}
+function closeArchivedDreamResearch() {
+  if (!archivedResearchReturnState) return;
+  Object.assign(state, archivedResearchReturnState);
+  archivedResearchReturnState = null;
+  state.dreamResearchViewId = null;
+  renderCompass();
+}
 
 function openArchivedDreamRecord(recordId) {
 

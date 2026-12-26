@@ -4328,13 +4328,13 @@ color:#ddd;
 ">
 
 <div>
-Локаций:
+Пузырей Восприятия:
 <b>${state.dreamLocations.length}</b>
 </div>
 
 <div>
 Транзитов:
-<b>${state.dreamTransitTypes.length}</b>
+<b>${state.dreamTransitTypes.includes("none") ? "Не помню / не заметил(а)" : state.dreamTransitTypes.length}</b> <button aria-label="Редактировать Транзиты" style="background:transparent;color:#b388ff;border:0;font-size:20px;min-width:44px;min-height:44px" onclick="editSavedDreamTransits()">✎</button>
 </div>
 
 <div>
@@ -5125,14 +5125,7 @@ if(state.step === "dream_attention"){
 const stage =
 state.dreamAttentionStage || "transits";
 
-const transitTypes = [
-["door","Дверь / проход / арка / поворот за угол"],
-["vertical","Лестница / лифт / спуск / подъём / мост"],
-["flight","Полёт / падение / телепортация"],
-["transport","Любой транспорт"],
-["scene","Резкая смена сцены"],
-["none","Не помню / не заметил(а)"]
-];
+const transitTypes = DREAM_TRANSIT_OPTIONS;
 
 topHTML = `
 <div style="
@@ -5199,7 +5192,7 @@ ${t[1]}
 <input
 id="dreamTransitCustomInput"
 placeholder="Свой вариант..."
-value="${state.dreamTransitCustom || ""}"
+value="${escapeHTML(state.dreamTransitCustom || "")}"
 style="
 width:100%;
 max-width:360px;
@@ -9413,6 +9406,41 @@ function openSavedDreamRecord(dreamIndex) {
 
 // ===== СНОВИТЕКА — ОТКРЫТИЕ АРХИВНОГО СНОВИДЕНИЯ =====
 
+const DREAM_TRANSIT_OPTIONS = [
+["door","Дверь / проход / арка / поворот за угол"],
+["vertical","Лестница / лифт / спуск / подъём / мост"],
+["flight","Полёт / падение / телепортация"],
+["transport","Любой транспорт"],
+["scene","Резкая смена сцены"],
+["none","Не помню / не заметил(а)"]
+];
+function dreamEditButtons(dialog, save, cancel) {
+  const row=document.createElement("div");
+  row.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px";
+  for(const b of [save,cancel]){b.style.cssText="width:100%;min-width:0;font-size:16px;margin:0";}
+  save.style.color="#7fd4ff";cancel.style.color="#b388ff";
+  row.append(save,cancel);dialog.append(row);
+}
+function editSavedDreamTransits() {
+  const id=state.dreamResearchViewId||getCurrentDreamRecordId();
+  const research=dreamteka.researchByDreamId?.[id];if(!research)return;
+  const dialog=document.createElement("dialog");
+  dialog.style.cssText="background:#111;color:#fff;border:1px solid #b388ff;border-radius:16px;padding:20px;max-width:85vw;width:340px";
+  const title=document.createElement("h3");title.textContent="Транзиты";dialog.append(title);
+  const selected=new Set(research.transits?.types||[]);
+  const controls=[];
+  for(const [key,label] of DREAM_TRANSIT_OPTIONS){
+    const row=document.createElement("label");row.style.cssText="display:flex;gap:10px;align-items:center;margin:12px 0";
+    const box=document.createElement("input");box.type="checkbox";box.checked=selected.has(key);
+    controls.push([key,box]);row.append(box,document.createTextNode(label));dialog.append(row);
+    box.onchange=()=>{if(box.checked){if(key==="none")selected.clear();else selected.delete("none");selected.add(key);}else selected.delete(key);for(const [k,b] of controls)b.checked=selected.has(k);};
+  }
+  const custom=document.createElement("input");custom.value=research.transits?.custom||"";custom.placeholder="Свой вариант...";custom.style.cssText="width:100%;box-sizing:border-box;padding:12px;background:#222;color:white;border:1px solid #777;border-radius:8px";dialog.append(custom);
+  const save=document.createElement("button"),cancel=document.createElement("button");save.className=cancel.className="btn";save.textContent="Сохранить";cancel.textContent="Отменить";
+  dreamEditButtons(dialog,save,cancel);document.body.append(dialog);dialog.addEventListener("close",()=>dialog.remove(),{once:true});cancel.onclick=()=>dialog.close();
+  save.onclick=()=>{const previous=dreamteka.researchByDreamId;const next={...research,transits:{types:[...selected],custom:custom.value.trim()},updatedAt:new Date().toISOString()};dreamteka.researchByDreamId={...previous,[id]:next};try{saveDreamteka();}catch(e){dreamteka.researchByDreamId=previous;alert("Изменения не сохранены.");return;}state.dreamTransitTypes=[...selected];state.dreamTransitCustom=next.transits.custom;dialog.close();renderCompass();};
+  dialog.showModal();
+}
 function editDreamLocationValue(index, key) {
   const id = state.dreamResearchViewId || getCurrentDreamRecordId();
   const research = dreamteka.researchByDreamId?.[id];
@@ -9453,8 +9481,7 @@ function editDreamLocationValue(index, key) {
   }
   const save=document.createElement("button"),cancel=document.createElement("button");
   save.className=cancel.className="btn";save.textContent="Сохранить";cancel.textContent="Отменить";
-  save.style.marginTop=cancel.style.marginTop="12px";
-  dialog.append(save,cancel);document.body.append(dialog);
+  dreamEditButtons(dialog,save,cancel);document.body.append(dialog);
   dialog.addEventListener("close",()=>dialog.remove(),{once:true});
   cancel.onclick=()=>dialog.close();
   save.onclick=()=>{
@@ -9485,7 +9512,7 @@ function renderDreamLocationEditRows(loc) {
   const research=dreamteka.researchByDreamId?.[id];
   if(!research?.locations?.[index])return "";
   const dirs={n:"Север",ne:"Северо-восток",e:"Восток",se:"Юго-восток",s:"Юг",sw:"Юго-запад",w:"Запад",nw:"Северо-запад",c:"Дом"};
-  const fields=[["time","Время суток",TIME_LABELS[loc.time]],["home","Направление Дома",dirs[loc.home]],["ring","Дистанция",["Дом","Близко","Далеко","Очень далеко"][loc.ring]],["level","Уровень",loc.level],["emotion","Состояние",EMOTIONS.find(e=>e.color===loc.emotion)?.title],["transformations","Трансформации",research.transformations?.[loc.letter]],["anomalies","Аномалии",research.anomalies?.[loc.letter]],["cluster","Кластер",loc.cluster]];
+  const fields=[["time","Время суток",TIME_LABELS[loc.time]],["home","Направление Дома",dirs[loc.home]],["ring","Дистанция",["Дом","Близко","Далеко","Очень далеко"][loc.ring]],["level","Уровень",({3:"Бесконечность",2:"Высоко",1:"Низко",0:"Поверхность",[-1]:"Мелко",[-2]:"Глубоко",[-3]:"Бездна"})[loc.level]],["emotion","Состояние",EMOTIONS.find(e=>e.color===loc.emotion)?.title],["transformations","Трансформации",research.transformations?.[loc.letter]],["anomalies","Аномалии",research.anomalies?.[loc.letter]],["cluster","Кластер",loc.cluster]];
   return fields.map(([key,label,value])=>`<div style="display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;margin:6px 0;color:#ddd"><span>${label}: ${escapeHTML(String(value??"Не указано"))}</span><button aria-label="Редактировать ${label}" style="background:transparent;color:#b388ff;border:0;font-size:20px;min-width:44px;min-height:44px" onclick="editDreamLocationValue(${index},'${key}')">✎</button></div>`).join("");
 }
 
@@ -9686,6 +9713,7 @@ renderCompass();
 }
 
 function toggleDreamTransit(v){
+const custom=document.getElementById("dreamTransitCustomInput");if(custom)state.dreamTransitCustom=custom.value;
 
 state.dreamTransitTypes =
 state.dreamTransitTypes || [];

@@ -1137,6 +1137,7 @@ dreamSelectedDate: null,
 dreamSelectedPeriod: null,
 dreamArchiveRecordId: null,
 dreamResearchViewId: null,
+cumulativeLKS: false,
 
 // ===== СНОВИТЕКА — КАЛЕНДАРЬ =====
 dreamCalendarMonth: null,
@@ -3118,17 +3119,7 @@ OK
 
 </div>
 
-<button
-  class="btn"
-  onclick="openDreamteka()"
-  style="
-    width:100%;
-    margin-top:18px;
-    color:#c9a86a;
-    border-color:#c9a86a;
-  ">
-  Сновитека
-</button>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px"><button class="btn" style="width:100%;min-width:0;color:#c9a86a;border-color:#c9a86a" onclick="openDreamteka()">Сновитека</button><button class="btn" style="width:100%;min-width:0;color:#7fd4ff;border-color:#7fd4ff" onclick="openCumulativeLKS()">ЛКС</button></div>
 
 <button class="btn"
   onclick="state.step='dream_session_choice';renderCompass()"
@@ -4332,7 +4323,7 @@ color:#ddd;
 <b>${state.dreamLocations.length}</b>
 </div>
 
-<div>
+${state.cumulativeLKS ? `<div>Исследований: <b>${new Set(state.dreamLocations.map(l=>l.sourceDreamId)).size}</b></div>` : `<div>
 Транзитов:
 <b>${state.dreamTransitTypes.includes("none") ? "Не помню / не заметил(а)" : state.dreamTransitTypes.length}</b> <button aria-label="Редактировать Транзиты" style="background:transparent;color:#b388ff;border:0;font-size:20px;min-width:44px;min-height:44px" onclick="editSavedDreamTransits()">✎</button>
 </div>
@@ -4347,7 +4338,7 @@ color:#ddd;
 Аномалий:
 <b>${Object.values(state.dreamAnomalies || {})
 .reduce((a,b)=>a+b,0)}</b>
-</div>
+</div>`}
 
 </div>
 
@@ -4363,7 +4354,7 @@ font-weight:700;
 margin-bottom:10px;
 text-align:center;
 ">
-Кластеры сна
+${state.cumulativeLKS?"Кластеры накопленного опыта":"Кластеры сна"}
 </div>
 
 ${state.dreamLocations.map(loc=>`
@@ -4390,7 +4381,7 @@ ${loc.cluster || "Не указано"}
 
 </div>
 
-${state.dreamArchiveRecordId && state.dreamResearchViewId ? `<button class="btn" onclick="closeArchivedDreamResearch()">Вернуться к сновидению</button>` : `
+${state.cumulativeLKS ? `<button class="btn" onclick="closeCumulativeLKS()">Вернуться</button>` : state.dreamArchiveRecordId && state.dreamResearchViewId ? `<button class="btn" onclick="closeArchivedDreamResearch()">Вернуться к сновидению</button>` : `
 <button class="btn"
 style="
 border:1px solid #b388ff;
@@ -9441,11 +9432,33 @@ function editSavedDreamTransits() {
   save.onclick=()=>{const previous=dreamteka.researchByDreamId;const next={...research,transits:{types:[...selected],custom:custom.value.trim()},updatedAt:new Date().toISOString()};dreamteka.researchByDreamId={...previous,[id]:next};try{saveDreamteka();}catch(e){dreamteka.researchByDreamId=previous;alert("Изменения не сохранены.");return;}state.dreamTransitTypes=[...selected];state.dreamTransitCustom=next.transits.custom;dialog.close();renderCompass();};
   dialog.showModal();
 }
+let cumulativeReturnState=null;
+function collectCumulativeDreamLocations(source) {
+  return Object.entries(source||{}).flatMap(([id,research])=>Array.isArray(research.locations)?research.locations.map((loc,index)=>({...loc,sourceDreamId:id,sourceIndex:index})):[]);
+}
+function openCumulativeLKS(){
+  if(cumulativeReturnState)return;
+  const input=document.getElementById("dreamCountInput");
+  cumulativeReturnState={state:{...state},count:input?.value};
+  state.cumulativeLKS=true;state.dreamLocations=collectCumulativeDreamLocations(dreamteka.researchByDreamId);state.selectedDreamSector=null;state.step="dream_map";renderCompass();
+}
+function closeCumulativeLKS(){
+  if(!cumulativeReturnState)return;
+  const snapshot=cumulativeReturnState;cumulativeReturnState=null;Object.assign(state,snapshot.state);state.cumulativeLKS=false;renderCompass();
+  const input=document.getElementById("dreamCountInput");if(input&&snapshot.count!=null)input.value=snapshot.count;
+}
+function cumulativeDreamLabel(loc){
+  const record=(dreamteka.dreams||[]).find(d=>d.id===loc.sourceDreamId);
+  return record?"Сон № "+(record.globalNumber||record.dreamIndex)+" · "+(record.title||"Без названия"):"Исследование без текста";
+}
+
 function editDreamLocationValue(index, key) {
-  const id = state.dreamResearchViewId || getCurrentDreamRecordId();
-  const research = dreamteka.researchByDreamId?.[id];
   const loc = state.dreamLocations[index];
-  if (!research || !loc || !research.locations[index] || research.locations[index].letter !== loc.letter) return;
+  if(!loc)return;
+  const id = loc.sourceDreamId || state.dreamResearchViewId || getCurrentDreamRecordId();
+  const sourceIndex=loc.sourceIndex??index;
+  const research = dreamteka.researchByDreamId?.[id];
+  if (!research || !research.locations[sourceIndex] || research.locations[sourceIndex].letter !== loc.letter) return;
   const dirs = {n:"Север",ne:"Северо-восток",e:"Восток",se:"Юго-восток",s:"Юг",sw:"Юго-запад",w:"Запад",nw:"Северо-запад",c:"Дом"};
   const clusters = [...CLUSTER_CATALOG, ...discoveredClusters];
   const fields = {
@@ -9489,7 +9502,7 @@ function editDreamLocationValue(index, key) {
     const value=field[1]?input.value:Number(input.value);
     if(!field[1]&&(!Number.isSafeInteger(value)||value<0))return;
     const next=JSON.parse(JSON.stringify(research));
-    const target=next.locations[index];
+    const target=next.locations[sourceIndex];
     if(key==="transformations"||key==="anomalies"){next[key]={...next[key],[loc.letter]:value};}
     else if(key==="cluster"){const c=clusters.find(c=>c.id===value);if(!c)return;Object.assign(target,{clusterId:c.id,clusterGroup:c.group,cluster:c.title,clusterCustom:c.status==="candidate"?c.title:""});}
     else if(key==="emotion"){const e=EMOTIONS.find(e=>e.color===value);if(!e)return;Object.assign(target,{emotion:e.color,energy:e.energy});}
@@ -9499,8 +9512,7 @@ function editDreamLocationValue(index, key) {
     const previous=dreamteka.researchByDreamId;
     dreamteka.researchByDreamId={...previous,[id]:next};
     try{saveDreamteka();}catch(e){dreamteka.researchByDreamId=previous;alert("Изменения не сохранены.");return;}
-    state.dreamLocations=JSON.parse(JSON.stringify(next.locations));
-    state.dreamTransformations={...next.transformations};state.dreamAnomalies={...next.anomalies};
+    if(state.cumulativeLKS){state.dreamLocations=collectCumulativeDreamLocations(dreamteka.researchByDreamId);}else{state.dreamLocations=JSON.parse(JSON.stringify(next.locations));state.dreamTransformations={...next.transformations};state.dreamAnomalies={...next.anomalies};}
     if(key==="home"||key==="ring")state.step="dream_map";
     dialog.close();renderCompass();
   };
@@ -9508,12 +9520,12 @@ function editDreamLocationValue(index, key) {
 }
 function renderDreamLocationEditRows(loc) {
   const index=state.dreamLocations.indexOf(loc);
-  const id=state.dreamResearchViewId||getCurrentDreamRecordId();
+  const id=loc.sourceDreamId||state.dreamResearchViewId||getCurrentDreamRecordId();
   const research=dreamteka.researchByDreamId?.[id];
-  if(!research?.locations?.[index])return "";
+  if(!research?.locations?.[loc.sourceIndex??index])return "";
   const dirs={n:"Север",ne:"Северо-восток",e:"Восток",se:"Юго-восток",s:"Юг",sw:"Юго-запад",w:"Запад",nw:"Северо-запад",c:"Дом"};
   const fields=[["time","Время суток",TIME_LABELS[loc.time]],["home","Направление Дома",dirs[loc.home]],["ring","Дистанция",["Дом","Близко","Далеко","Очень далеко"][loc.ring]],["level","Уровень",({3:"Бесконечность",2:"Высоко",1:"Низко",0:"Поверхность",[-1]:"Мелко",[-2]:"Глубоко",[-3]:"Бездна"})[loc.level]],["emotion","Состояние",EMOTIONS.find(e=>e.color===loc.emotion)?.title],["transformations","Трансформации",research.transformations?.[loc.letter]],["anomalies","Аномалии",research.anomalies?.[loc.letter]],["cluster","Кластер",loc.cluster]];
-  return fields.map(([key,label,value])=>`<div style="display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;margin:6px 0;color:#ddd"><span>${label}: ${escapeHTML(String(value??"Не указано"))}</span><button aria-label="Редактировать ${label}" style="background:transparent;color:#b388ff;border:0;font-size:20px;min-width:44px;min-height:44px" onclick="editDreamLocationValue(${index},'${key}')">✎</button></div>`).join("");
+  return (state.cumulativeLKS?`<div style="color:#c9a86a">${escapeHTML(cumulativeDreamLabel(loc))}</div>`:"")+fields.map(([key,label,value])=>`<div style="display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;margin:6px 0;color:#ddd"><span>${label}: ${escapeHTML(String(value??"Не указано"))}</span><button aria-label="Редактировать ${label}" style="background:transparent;color:#b388ff;border:0;font-size:20px;min-width:44px;min-height:44px" onclick="editDreamLocationValue(${index},'${key}')">✎</button></div>`).join("");
 }
 
 function loadSavedDreamResearch(id) {
@@ -10452,6 +10464,7 @@ drawLKSCellPlasma(svg, cell, power);
 });
 
 // маленькие буквы текущего сна
+if(state.cumulativeLKS)return;
 locs.forEach(loc=>{
 
 const cell =

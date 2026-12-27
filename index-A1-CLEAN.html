@@ -11113,7 +11113,46 @@ es:["Elegir copia","Esto te ayudará a recuperar tu experiencia guardada anterio
    file.onchange=async()=>{const token=++selection;target=null;confirm.disabled=true;preview.replaceChildren();note.textContent="";try{const f=file.files[0];if(!f)return;if(f.size>20*1024*1024)throw Error("size");const parsed=api.validate(await f.text());if(token!==selection||!content.isConnected)return;expected=api.snapshot(localStorage);target=parsed;const d=JSON.parse(target.data.awarenessy_dreamteka||"{}");const counts=[d.dreams?.length||0,Object.keys(d.researchByDreamId||{}).length,JSON.parse(target.data.awarenessy_entries||"[]").length,JSON.parse(target.data.awarenessy_discovered_clusters||"[]").length];for(const v of [t[14],target.createdAt,...counts.map((n,i)=>t[i+4]+": "+n),t[15]]){const p=document.createElement("p");p.textContent=v;preview.appendChild(p);}confirm.disabled=false;}catch(e){if(token===selection)note.textContent=t[9];}};
    confirm.onclick=()=>{if(!target||!expected)return;confirm.disabled=true;try{api.restore(localStorage,target,expected);note.textContent=t[11];location.reload();}catch(e){note.textContent=t[12];button(t[10],()=>{try{api.downloadArchive(api.safety(localStorage));}catch(e){note.textContent=l[10];}});}};
   },retained);
-  button(l[6]+" · "+l[8],null,true);
+  button(l[6],()=>{
+   content.replaceChildren();
+   const m=({
+    ru:["Ты можешь объединить свой нынешний опыт с опытом, сохранённым ранее.","Совпадающие наблюдения сохранятся в единственном экземпляре. Если обнаружатся различия, ты сможешь сделать свой выбор.","Перед объединением твой нынешний опыт будет сохранён в отдельной страховочной копии.","Новые записи","Совпадения","Различия наблюдений","Посмотреть различия","Текущий опыт","Из резервной копии","Сопоставлено","Завершить сопоставление","Твой опыт готов к объединению.","Предварительный просмотр. Запись объединённых данных пока недоступна.","Не удалось сопоставить данные. Твой опыт не изменён.","Нет сведений","Сновидение","Исследование СНА","Наблюдение ЯВИ","Собственный Кластер","Период сна","Быстрая заметка"],
+    en:["Combine your current experience with previously saved experience.","Matching observations are kept once. You can choose between differences.","Before merging, your current experience will be saved in a separate safety backup.","New records","Matches","Observation differences","View differences","Current experience","From backup","Compared","Finish comparison","Your experience is ready to merge.","Preview only. Saving merged data is not yet available.","Comparison failed. Your experience is unchanged.","No information","Dream","Dream study","Waking observation","Custom cluster","Sleep session","Quick note"],
+    es:["Combina tu experiencia actual con la guardada anteriormente.","Las observaciones coincidentes se conservan una sola vez. Puedes elegir entre las diferencias.","Antes de combinar, tu experiencia actual se guardará en una copia de protección separada.","Registros nuevos","Coincidencias","Diferencias de observaciones","Ver diferencias","Experiencia actual","De la copia","Comparadas","Terminar comparación","Tu experiencia está lista para combinarse.","Solo vista previa. Guardar los datos combinados aún no está disponible.","No se pudieron comparar los datos. Tu experiencia no ha cambiado.","Sin información","Sueño","Estudio del sueño","Observación de vigilia","Clúster propio","Periodo de sueño","Nota rápida"]
+   })[state.lang]||null;
+   const q=m||["Ты можешь объединить свой нынешний опыт с опытом, сохранённым ранее.","Совпадающие наблюдения сохранятся в единственном экземпляре. Если обнаружатся различия, ты сможешь сделать свой выбор.","Перед объединением твой нынешний опыт будет сохранён в отдельной страховочной копии.","Новые записи","Совпадения","Различия наблюдений","Посмотреть различия","Текущий опыт","Из резервной копии","Сопоставлено","Завершить сопоставление","Твой опыт готов к объединению.","Предварительный просмотр. Запись объединённых данных пока недоступна.","Не удалось сопоставить данные. Твой опыт не изменён.","Нет сведений","Сновидение","Исследование СНА","Наблюдение ЯВИ","Собственный Кластер","Период сна","Быстрая заметка"];
+   let base,incoming,plan,choices={},active=null,token=0;
+   const head=()=>{content.replaceChildren();line("div","ОСоЗНАЙКА!","#c9a568");line("h2",l[6],"#65c8ef");};
+   const fail=()=>{head();line("p",q[13],"#c9a568");button(l[7],()=>show("data"));};
+   const final=()=>{try{const p=api.planMerge(base,incoming,choices);if(!p.result)throw Error("unresolved");head();line("p",q[11],"#86d4a0");line("p",q[12],"#ddd");button(l[7],compare);}catch(e){fail();}};
+   const value=v=>v===undefined||v===null||typeof v==="object"&&!Object.keys(v).length?q[14]:typeof v==="object"?Object.entries(v).map(([k,x])=>k+": "+(typeof x==="object"?JSON.stringify(x):String(x))).join("\n"):String(v);
+   const compare=()=>{
+    head();line("p",q[9]+": "+Object.keys(choices).length+" / "+plan.conflicts.length,"#c9a568");
+    const groups=new Map();
+    for(const c of plan.conflicts){const k=JSON.stringify([c.kind==="research"?"dream":c.kind,c.id]);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(c);}
+    const dreams=JSON.parse(base.data.awarenessy_dreamteka||"{}").dreams||[];
+    for(const cs of groups.values()){
+     const c=cs[0],d=dreams.find(x=>x.id===c.id);
+     line("h3",d?.title||({dream:q[15],research:q[16],entry:q[17],cluster:q[18],sessions:q[19],quickNotes:q[20]})[c.kind]||q[15],"#65c8ef");
+     for(const item of cs){
+      const label=(item.path||[]).join(" · ")||({dream:q[15],research:q[16],entry:q[17],cluster:q[18],sessions:q[19],quickNotes:q[20]})[item.kind]||q[15];
+      button((choices[item.key]?"✎ ":"")+label+(choices[item.key]?" · "+(choices[item.key]==="current"?q[7]:q[8]):""),()=>{active=active===item.key?null:item.key;compare();});
+      if(active===item.key){
+       for(const side of ["current","incoming"]){
+        button((choices[item.key]===side?"✓ ":"")+(side==="current"?q[7]:q[8])+"\n"+value(item[side]),()=>{choices[item.key]=side;active=plan.conflicts.find(x=>!choices[x.key])?.key||null;compare();});
+        content.lastElementChild.style.whiteSpace="pre-wrap";content.lastElementChild.style.overflowWrap="anywhere";
+       }
+      }
+     }
+    }
+    button(q[10],final,Object.keys(choices).length!==plan.conflicts.length);button(l[7],summary);button(t[8],()=>show("data"));
+   };
+   const summary=()=>{head();line("p",new Date(incoming.createdAt).toLocaleString(),"#ddd");for(const [i,n] of [[3,plan.stats.added],[4,plan.stats.identical],[5,plan.conflicts.length]])line("p",q[i]+": "+n,"#ddd");button(plan.conflicts.length?q[6]:q[10],plan.conflicts.length?compare:final);button(t[8],()=>show("data"));};
+   head();for(const i of [0,1,2])line("p",q[i],"#ddd");
+   const file=document.createElement("input");file.type="file";file.accept=".json,.txt,application/json,text/plain";file.hidden=true;content.appendChild(file);
+   button(t[0],()=>file.click());button(l[7],()=>show("data"));
+   file.onchange=async()=>{const n=++token;try{const f=file.files[0];if(!f)return;if(f.size>20*1024*1024)throw Error("size");const parsed=api.validate(await f.text());if(n!==token||!file.isConnected)return;base=api.snapshot(localStorage);incoming=parsed;choices={};plan=api.planMerge(base,incoming);active=plan.conflicts[0]?.key||null;summary();}catch(e){if(n===token&&file.isConnected)fail();}};
+  },retained);
   button(l[7],()=>show("hub"));
   content.appendChild(status);
  }

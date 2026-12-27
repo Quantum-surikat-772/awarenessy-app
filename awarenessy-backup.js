@@ -46,7 +46,7 @@ function apply(storage,target){
 }
 function recover(storage){
  if(storage.getItem(pending)===null)return false;
- const before=safety(storage);if(!before)throw new Error("Missing safety archive");
+ const marker=storage.getItem(pending);const raw=storage.getItem(marker==="1"?journal:marker);const before=raw===null?null:validate(raw);if(!before)throw new Error("Missing safety archive");
  apply(storage,before);
  storage.removeItem(pending);
  return true;
@@ -54,10 +54,11 @@ function recover(storage){
 function restore(storage,input,expected){
  const target=validate(input),before=validate(snapshot(storage));
  if(!expected||keys.some(k=>before.data[k]!==expected.data[k]))throw new Error("Current data changed");
- if(storage.getItem(journal)!==null||storage.getItem(pending)!==null)throw new Error("Previous safety copy exists");
- storage.setItem(journal,JSON.stringify(before));
- if(keys.some(k=>safety(storage).data[k]!==before.data[k]))throw new Error("Safety verification failed");
- storage.setItem(pending,"1");
+ if(storage.getItem(pending)!==null)throw new Error("Pending restore");
+ let slot=journal+"_"+before.createdAt;let i=0;while(storage.getItem(slot)!==null)slot=journal+"_"+before.createdAt+"_"+(++i);
+ storage.setItem(slot,JSON.stringify(before));
+ if(keys.some(k=>validate(storage.getItem(slot)).data[k]!==before.data[k]))throw new Error("Safety verification failed");
+ storage.setItem(pending,slot);
  try{
   apply(storage,target);
   storage.removeItem(pending);
@@ -67,6 +68,7 @@ function restore(storage,input,expected){
  }
  return before;
 }
-function safety(storage){const raw=storage.getItem("awarenessy_restore_safety");return raw===null?null:validate(raw);}
-root.AwarenessyBackup={snapshot,download,downloadArchive,validate,restore,safety,recover};
+function safetyList(storage){const result=[];for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k===journal||k?.startsWith(journal+"_"))result.push({key:k,archive:validate(storage.getItem(k))});}return result.sort((a,b)=>b.archive.createdAt.localeCompare(a.archive.createdAt)||b.key.localeCompare(a.key));}
+function safety(storage){return safetyList(storage)[0]?.archive??null;}
+root.AwarenessyBackup={snapshot,download,downloadArchive,validate,restore,safety,recover,safetyList};
 })(globalThis);

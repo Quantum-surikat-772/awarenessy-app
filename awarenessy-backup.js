@@ -78,12 +78,50 @@ function planMerge(current,incoming,choices={}){
  const canonical=v=>v===null||typeof v!=="object"?JSON.stringify(v):Array.isArray(v)?"["+v.map(canonical).join(",")+"]":"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canonical(v[k])).join(",")+"}";
  const equal=(a,b)=>canonical(a)===canonical(b);
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
- const choose=(kind,id,a,b)=>{
-  const key=JSON.stringify([kind,id]);
-  if(equal(a,b)){stats.identical++;return a;}
-  stats.conflicts++;
-  if(!own(choices,key)||!["current","incoming"].includes(choices[key])){conflicts.push({key,kind,id,current:a,incoming:b});return a;}
+ const pick=(kind,id,path,a,b)=>{
+  if(equal(a,b))return a;
+  const key=JSON.stringify([kind,id,...path]);stats.conflicts++;
+  if(!own(choices,key)||!["current","incoming"].includes(choices[key])){conflicts.push({key,kind,id,path,current:a,incoming:b});return a;}
   return choices[key]==="incoming"?b:a;
+ };
+ const fields=(kind,id,path,a,b,groups)=>{
+  const out={...a};
+  for(const group of groups){
+   const subset=o=>Object.fromEntries(group.filter(k=>own(o,k)).map(k=>[k,o[k]]));
+   const selected=pick(kind,id,[...path,group.join("+")],subset(a),subset(b));
+   for(const k of group){delete out[k];if(own(selected,k))Object.defineProperty(out,k,{value:selected[k],enumerable:true,writable:true,configurable:true});}
+  }
+  return out;
+ };
+ const choose=(kind,id,a,b)=>{
+  if(equal(a,b)){stats.identical++;return a;}
+  if(kind==="dream"){
+   const editable=["title","text"];
+   const rest=o=>Object.fromEntries(Object.entries(o).filter(([k])=>!editable.includes(k)));
+   if(equal(rest(a),rest(b)))return fields(kind,id,[],a,b,editable.map(k=>[k]));
+  }
+  if(kind==="research"){
+   const omit=["locations","transformations","anomalies","updatedAt"];
+   const rest=o=>Object.fromEntries(Object.entries(o).filter(([k])=>!omit.includes(k)));
+   const letters=o=>o.locations.map(l=>l.letter);
+   if(equal(rest(a),rest(b))&&equal(letters(a),letters(b))&&new Set(letters(a)).size===a.locations.length&&letters(a).every(x=>typeof x==="string")){
+    const out={...a};
+    const groups=[["time","home","beam","ring","level"],["emotion","energy"],["clusterId","clusterGroup","cluster","clusterCustom","clusterStatus","clusterSource"]];
+    out.locations=a.locations.map((loc,i)=>{
+     const other=b.locations[i],known=new Set(groups.flat());
+     const extra=o=>Object.fromEntries(Object.entries(o).filter(([k])=>!known.has(k)));
+     return equal(extra(loc),extra(other))?fields(kind,id,["locations",loc.letter],loc,other,groups):pick(kind,id,["locations",loc.letter],loc,other);
+    });
+    for(const k of ["transformations","anomalies"]){
+     if(!own(a,k)||!own(b,k)){const v=pick(kind,id,[k],{...own(a,k)&&{value:a[k]}},{...own(b,k)&&{value:b[k]}});delete out[k];if(own(v,"value"))out[k]=v.value;continue;}
+     if(!a[k]||!b[k]||typeof a[k]!=="object"||typeof b[k]!=="object"||Array.isArray(a[k])||Array.isArray(b[k]))return pick(kind,id,[],a,b);
+     out[k]=fields(kind,id,[k],a[k],b[k],[...new Set([...Object.keys(a[k]),...Object.keys(b[k])])].map(x=>[x]));
+    }
+    if(typeof b.updatedAt==="string"&&(!a.updatedAt||b.updatedAt>a.updatedAt))out.updatedAt=b.updatedAt;
+    return out;
+   }
+  }
+  return pick(kind,id,[],a,b);
  };
  const mergeRows=(kind,a,b,identity)=>{
   const m=new Map();

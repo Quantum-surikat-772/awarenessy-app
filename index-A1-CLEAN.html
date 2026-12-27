@@ -479,7 +479,23 @@ will-change:transform;
 <div id="bottom"></div>
 </div>
 
+<script src="awarenessy-backup.js"></script>
 <script>
+try{
+ if(!window.AwarenessyBackup)throw Error("Backup module unavailable");
+ window.AwarenessyBackup.recover(localStorage);
+}catch(e){
+ window.awarenessyStartupBlocked=true;
+ document.addEventListener("DOMContentLoaded",()=>{
+  document.body.replaceChildren();
+  const p=document.createElement("p");p.textContent="Не удалось безопасно завершить восстановление. Страховочная копия сохранена, если она была создана. / Recovery could not finish safely.";document.body.append(p);
+  const b=document.createElement("button");b.textContent="Скачать страховочную копию / Download safety backup";b.onclick=()=>{try{window.AwarenessyBackup.downloadArchive(window.AwarenessyBackup.safety(localStorage));}catch(e){p.textContent+=" Не удалось скачать / Download failed.";}};document.body.append(b);
+  const retry=document.createElement("button");retry.textContent="Повторить / Retry";retry.onclick=()=>location.reload();document.body.append(retry);
+ });
+}
+</script>
+<script>
+if(window.awarenessyStartupBlocked)throw Error("Startup blocked for data safety");
 
 const HAND_IMG = "https://i.postimg.cc/zXp9BVGf/Hands-1.png";
 const HAND_VIDEO = "https://i.imgur.com/ocTkSQj.mp4";
@@ -11035,7 +11051,7 @@ behavior:"smooth"
 </div>
 
 
-<script src="awarenessy-backup.js"></script>
+
 <script>
 (function(){
 "use strict";

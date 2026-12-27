@@ -11070,7 +11070,29 @@ function show(mode){
   line("p",l[3],"#d5d5d5");
   const status=document.createElement("p");status.setAttribute("role","status");
   button(l[4],()=>{try{window.AwarenessyBackup.download(localStorage);status.textContent=l[9];}catch(e){status.textContent=l[10];}});
-  button(l[5]+" · "+l[8],null,true);
+  const copyText={
+ru:["Выбрать резервную копию","Это поможет тебе вернуться к своему опыту, сохранённому ранее.","При этом твой нынешний опыт также будет сохранён в отдельной резервной копии.","Восстановление касается только данных ОСоЗНАЙКИ. Все остальные файлы, фотографии и приложения на твоём устройстве останутся без изменений.","Сновидений","Исследований СНА","Наблюдений ЯВИ","Собственных Кластеров","Отменить","Не удалось прочитать резервную копию. Данные не изменены.","Скачать страховочную копию","Восстановление завершено. Открываем приложение заново.","Восстановление не завершено. Проверь страховочную копию.","Предыдущая страховочная копия сохранена. Повторное восстановление пока недоступно.","Содержимое резервной копии","После восстановления будут показаны данные выбранной копии."],
+en:["Choose backup","This helps you return to your previously saved experience.","Your current experience will also be saved in a separate backup.","Restoration affects only AWARENESSY data. Other files, photos and apps remain unchanged.","Dreams","Dream studies","Waking observations","Custom clusters","Cancel","Could not read backup. Data unchanged.","Download safety backup","Restoration complete. Reopening the app.","Restoration incomplete. Check the safety backup.","A previous safety backup is retained. Another restoration is not yet available.","Backup contents","The selected backup will be displayed after restoration."],
+es:["Elegir copia","Esto te ayudará a recuperar tu experiencia guardada anteriormente.","Tu experiencia actual también se guardará en una copia separada.","La restauración solo afecta a los datos de AWARENESSY. Los demás archivos, fotos y aplicaciones no cambiarán.","Sueños","Estudios de sueños","Observaciones de vigilia","Clústeres propios","Cancelar","No se pudo leer la copia. Los datos no han cambiado.","Descargar copia de protección","Restauración completada. Abriendo la aplicación.","Restauración incompleta. Comprueba la copia de protección.","Se conserva una copia de protección anterior. Otra restauración aún no está disponible.","Contenido de la copia","Tras restaurar se mostrarán los datos de la copia elegida."]
+  }[state.lang]||null;
+  const t=copyText||["Выбрать резервную копию","Это поможет тебе вернуться к своему опыту, сохранённому ранее.","При этом твой нынешний опыт также будет сохранён в отдельной резервной копии.","Восстановление касается только данных ОСоЗНАЙКИ. Все остальные файлы, фотографии и приложения на твоём устройстве останутся без изменений.","Сновидений","Исследований СНА","Наблюдений ЯВИ","Собственных Кластеров","Отменить","Не удалось прочитать резервную копию. Данные не изменены.","Скачать страховочную копию","Восстановление завершено. Открываем приложение заново.","Восстановление не завершено. Проверь страховочную копию.","Предыдущая страховочная копия сохранена. Повторное восстановление пока недоступно.","Содержимое резервной копии","После восстановления будут показаны данные выбранной копии."];
+  const api=window.AwarenessyBackup;
+  let retained=false;
+  try{retained=localStorage.getItem("awarenessy_restore_safety")!==null;}catch(e){retained=true;}
+  if(retained){button(t[10],()=>{try{api.downloadArchive(api.safety(localStorage));status.textContent=l[9];}catch(e){status.textContent=l[10];}});line("p",t[13],"#c9a86a");}
+  button(l[5],()=>{
+   content.replaceChildren();line("h2",l[5],"#65c8ef");
+   for(const i of [1,2,3])line("p",t[i],"#ddd");
+   const file=document.createElement("input");file.type="file";file.accept=".json,.txt,application/json,text/plain";file.style.cssText="max-width:100%;color:#ddd";content.appendChild(file);
+   const preview=document.createElement("div");content.appendChild(preview);
+   let target=null,expected=null;
+   const confirm=document.createElement("button");confirm.textContent=l[5];confirm.disabled=true;confirm.style.cssText="min-height:50px;border:1px solid #65c8ef;border-radius:12px;background:#131117;color:#65c8ef;font:inherit";content.appendChild(confirm);
+   button(t[8],()=>show("data"));
+   const note=document.createElement("p");note.setAttribute("role","status");content.appendChild(note);
+   let selection=0;
+   file.onchange=async()=>{const token=++selection;target=null;confirm.disabled=true;preview.replaceChildren();note.textContent="";try{const f=file.files[0];if(!f)return;if(f.size>20*1024*1024)throw Error("size");const parsed=api.validate(await f.text());if(token!==selection||!content.isConnected)return;expected=api.snapshot(localStorage);target=parsed;const d=JSON.parse(target.data.awarenessy_dreamteka||"{}");const counts=[d.dreams?.length||0,Object.keys(d.researchByDreamId||{}).length,JSON.parse(target.data.awarenessy_entries||"[]").length,JSON.parse(target.data.awarenessy_discovered_clusters||"[]").length];for(const v of [t[14],target.createdAt,...counts.map((n,i)=>t[i+4]+": "+n),t[15]]){const p=document.createElement("p");p.textContent=v;preview.appendChild(p);}confirm.disabled=false;}catch(e){if(token===selection)note.textContent=t[9];}};
+   confirm.onclick=()=>{if(!target||!expected)return;confirm.disabled=true;try{api.restore(localStorage,target,expected);note.textContent=t[11];location.reload();}catch(e){note.textContent=t[12];button(t[10],()=>{try{api.downloadArchive(api.safety(localStorage));}catch(e){note.textContent=l[10];}});}};
+  },retained);
   button(l[6]+" · "+l[8],null,true);
   button(l[7],()=>show("hub"));
   content.appendChild(status);

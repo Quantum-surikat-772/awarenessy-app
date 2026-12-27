@@ -11125,7 +11125,14 @@ es:["Elegir copia","Esto te ayudará a recuperar tu experiencia guardada anterio
    const head=()=>{content.replaceChildren();line("div","ОСоЗНАЙКА!","#c9a568");line("h2",l[6],"#65c8ef");};
    const fail=()=>{head();line("p",q[13],"#c9a568");button(l[7],()=>show("data"));};
    const final=()=>{try{const p=api.planMerge(base,incoming,choices);if(!p.result)throw Error("unresolved");head();line("p",q[11],"#86d4a0");line("p",q[12],"#ddd");button(l[7],compare);}catch(e){fail();}};
-   const value=v=>v===undefined||v===null||typeof v==="object"&&!Object.keys(v).length?q[14]:typeof v==="object"?Object.entries(v).map(([k,x])=>k+": "+(typeof x==="object"?JSON.stringify(x):String(x))).join("\n"):String(v);
+   const dictionary={
+ru:{locations:"ПВ",title:"Название",text:"Текст сновидения",transformations:"Трансформации",anomalies:"Аномалии",transits:"Транзиты",time:"Время суток",home:"Направление Дома",beam:"Направление",ring:"Дистанция",level:"Уровень",emotion:"Эмоциональное состояние",energy:"Энергия",cluster:"Кластер",clusterId:"Идентификатор Кластера",clusterGroup:"Группа Кластеров",clusterCustom:"Свой Кластер",value:"Наблюдение",unknown:"Не определено",day:"День",night:"Ночь",morning:"Утро",evening:"Вечер",dawn:"Рассвет",sunset:"Закат"},
+en:{locations:"PB",title:"Title",text:"Dream text",transformations:"Transformations",anomalies:"Anomalies",transits:"Transits",time:"Time of day",home:"Home direction",beam:"Direction",ring:"Distance",level:"Level",emotion:"Emotional state",energy:"Energy",cluster:"Cluster",clusterId:"Cluster identifier",clusterGroup:"Cluster group",clusterCustom:"Custom cluster",value:"Observation",unknown:"Undetermined",day:"Day",night:"Night",morning:"Morning",evening:"Evening",dawn:"Dawn",sunset:"Sunset"},
+es:{locations:"PB",title:"Título",text:"Texto del sueño",transformations:"Transformaciones",anomalies:"Anomalías",transits:"Tránsitos",time:"Hora del día",home:"Dirección del hogar",beam:"Dirección",ring:"Distancia",level:"Nivel",emotion:"Estado emocional",energy:"Energía",cluster:"Clúster",clusterId:"Identificador del clúster",clusterGroup:"Grupo de clústeres",clusterCustom:"Clúster propio",value:"Observación",unknown:"Sin determinar",day:"Día",night:"Noche",morning:"Mañana",evening:"Tarde",dawn:"Amanecer",sunset:"Atardecer"}
+   }[state.lang]||null;
+   const tr=k=>dictionary?.[k]||k;
+   const pathLabel=p=>{const parts=p||[];if(parts[0]==="locations")return tr("locations")+" "+parts[1]+(parts[2]?" · "+parts[2].split("+").map(tr).join(" / "):"");if(["anomalies","transformations"].includes(parts[0])&&parts[1])return tr("locations")+" "+parts[1]+" · "+tr(parts[0]);return parts.map(x=>x.split("+").map(tr).join(" / ")).join(" · ");};
+   const value=v=>v===undefined?q[14]:v===null?tr("unknown"):typeof v==="object"?(!Object.keys(v).length?q[14]:Object.entries(v).map(([k,x])=>tr(k)+": "+value(x)).join("\\n")):typeof v==="string"?tr(v):String(v);
    const compare=()=>{
     head();line("p",q[9]+": "+Object.keys(choices).length+" / "+plan.conflicts.length,"#c9a568");
     const groups=new Map();
@@ -11135,7 +11142,7 @@ es:["Elegir copia","Esto te ayudará a recuperar tu experiencia guardada anterio
      const c=cs[0],d=dreams.find(x=>x.id===c.id);
      line("h3",d?.title||({dream:q[15],research:q[16],entry:q[17],cluster:q[18],sessions:q[19],quickNotes:q[20]})[c.kind]||q[15],"#65c8ef");
      for(const item of cs){
-      const label=(item.path||[]).join(" · ")||({dream:q[15],research:q[16],entry:q[17],cluster:q[18],sessions:q[19],quickNotes:q[20]})[item.kind]||q[15];
+      const label=pathLabel(item.path)||({dream:q[15],research:q[16],entry:q[17],cluster:q[18],sessions:q[19],quickNotes:q[20]})[item.kind]||q[15];
       button((choices[item.key]?"✎ ":"")+label+(choices[item.key]?" · "+(choices[item.key]==="current"?q[7]:q[8]):""),()=>{active=active===item.key?null:item.key;compare();});
       if(active===item.key){
        for(const side of ["current","incoming"]){

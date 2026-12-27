@@ -1,4 +1,4 @@
-// Read-only backup core. No network, no storage writes.
+// Backup and guarded restore core. No network.
 (function(root){
 "use strict";
 const keys=["awarenessy_entries","awarenessy_discovered_clusters","awarenessy_dreamteka","lang","awarenessy_reminder_minutes","dream_intro_seen"];
@@ -39,23 +39,34 @@ function validate(input){
  if(data.lang!==null&&!["ru","en","es"].includes(data.lang))throw new Error("Invalid language");
  return {format:b.format,version:1,createdAt:b.createdAt,data};
 }
+const journal="awarenessy_restore_safety", pending="awarenessy_restore_pending";
+function apply(storage,target){
+ for(const k of keys){if(target.data[k]===null)storage.removeItem(k);else storage.setItem(k,target.data[k]);}
+ if(keys.some(k=>storage.getItem(k)!==target.data[k]))throw new Error("Verification failed");
+}
+function recover(storage){
+ if(storage.getItem(pending)===null)return false;
+ const before=safety(storage);if(!before)throw new Error("Missing safety archive");
+ apply(storage,before);
+ storage.removeItem(pending);
+ return true;
+}
 function restore(storage,input,expected){
- const target=validate(input),before=snapshot(storage);
+ const target=validate(input),before=validate(snapshot(storage));
  if(!expected||keys.some(k=>before.data[k]!==expected.data[k]))throw new Error("Current data changed");
- const journal="awarenessy_restore_safety";
- if(storage.getItem(journal)!==null)throw new Error("Previous safety copy exists");
+ if(storage.getItem(journal)!==null||storage.getItem(pending)!==null)throw new Error("Previous safety copy exists");
  storage.setItem(journal,JSON.stringify(before));
+ if(keys.some(k=>safety(storage).data[k]!==before.data[k]))throw new Error("Safety verification failed");
+ storage.setItem(pending,"1");
  try{
-  for(const k of keys){if(target.data[k]===null)storage.removeItem(k);else storage.setItem(k,target.data[k]);}
-  if(keys.some(k=>storage.getItem(k)!==target.data[k]))throw new Error("Verification failed");
+  apply(storage,target);
+  storage.removeItem(pending);
  }catch(e){
-  try{for(const k of keys){if(before.data[k]===null)storage.removeItem(k);else storage.setItem(k,before.data[k]);}
-   if(keys.some(k=>storage.getItem(k)!==before.data[k]))throw new Error("Rollback verification failed");
-  }catch(rollback){throw new Error("Rollback failed; safety copy retained");}
+  try{recover(storage);}catch(rollback){throw new Error("Rollback failed; safety copy retained");}
   throw e;
  }
  return before;
 }
 function safety(storage){const raw=storage.getItem("awarenessy_restore_safety");return raw===null?null:validate(raw);}
-root.AwarenessyBackup={snapshot,download,downloadArchive,validate,restore,safety};
+root.AwarenessyBackup={snapshot,download,downloadArchive,validate,restore,safety,recover};
 })(globalThis);

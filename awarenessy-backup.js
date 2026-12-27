@@ -155,6 +155,28 @@ function planMerge(current,incoming,choices={}){
  const sessions=new Set(d.sessions.map(idOf));
  for(const row of [...d.dreams,...d.quickNotes,...Object.values(d.researchByDreamId)])if(row.sessionId!=null&&!sessions.has(row.sessionId))throw Error("Missing session reference");
  if(d.activeSessionId!=null&&!sessions.has(d.activeSessionId))throw Error("Missing active session");
+ // Validate only a resolved candidate: provisional choices can temporarily disagree.
+ if(!conflicts.length){
+  const dreams=new Map(d.dreams.map(row=>[row.id,row]));
+  const customIds=new Set(clusters.map(idOf));
+  for(const row of Object.values(d.researchByDreamId)){
+   const dream=dreams.get(row.dreamId);
+   if(dream&&((dream.sessionId??null)!==(row.sessionId??null)||(dream.dreamIndex!=null&&row.dreamIndex!=null&&dream.dreamIndex!==row.dreamIndex)))throw Error("Dream/research reference mismatch");
+   const letters=new Set();
+   for(const loc of row.locations){
+    if(typeof loc.letter!=="string"||!loc.letter||letters.has(loc.letter))throw Error("Invalid perception bubble identity");
+    letters.add(loc.letter);
+    if((loc.clusterSource==="nok"||String(loc.clusterId||"").startsWith("nok_"))&&!customIds.has(loc.clusterId))throw Error("Missing custom cluster reference");
+   }
+   for(const k of ["transformations","anomalies"]){
+    if(!own(row,k))continue;
+    const counts=row[k];
+    if(!counts||typeof counts!=="object"||Array.isArray(counts))throw Error("Invalid observation map");
+    for(const [letter,n] of Object.entries(counts))if(!letters.has(letter)||!(n===null||Number.isSafeInteger(n)&&n>=0))throw Error("Invalid observation reference or count");
+   }
+  }
+ }
+
  for(const [k,v] of [[keys[0],entries],[keys[1],clusters],[keys[2],d]])data[k]=JSON.stringify(v);
  return {stats,conflicts,result:conflicts.length?null:validate({...left,data})};
 }

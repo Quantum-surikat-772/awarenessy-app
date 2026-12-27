@@ -11,8 +11,9 @@ function snapshot(storage, now=new Date()){
  }
  return {format:"awarenessy-backup",version:1,createdAt:now.toISOString(),data};
 }
-function download(storage){
- const backup=snapshot(storage);
+function download(storage){return downloadArchive(snapshot(storage));}
+function downloadArchive(backup){
+ backup=validate(backup);
  const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
  const url=URL.createObjectURL(blob);
  const a=document.createElement("a");
@@ -55,5 +56,6 @@ function restore(storage,input,expected){
  }
  return before;
 }
-root.AwarenessyBackup={snapshot,download,validate,restore};
+function safety(storage){const raw=storage.getItem("awarenessy_restore_safety");return raw===null?null:validate(raw);}
+root.AwarenessyBackup={snapshot,download,downloadArchive,validate,restore,safety};
 })(globalThis);

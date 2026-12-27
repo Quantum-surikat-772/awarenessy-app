@@ -11094,8 +11094,12 @@ es:["Elegir copia","Esto te ayudará a recuperar tu experiencia guardada anterio
   const t=copyText||["Выбрать резервную копию","Это поможет тебе вернуться к своему опыту, сохранённому ранее.","При этом твой нынешний опыт также будет сохранён в отдельной резервной копии.","Восстановление касается только данных ОСоЗНАЙКИ. Все остальные файлы, фотографии и приложения на твоём устройстве останутся без изменений.","Сновидений","Исследований СНА","Наблюдений ЯВИ","Собственных Кластеров","Отменить","Не удалось прочитать резервную копию. Данные не изменены.","Скачать страховочную копию","Восстановление завершено. Открываем приложение заново.","Восстановление не завершено. Проверь страховочную копию.","Предыдущая страховочная копия сохранена. Повторное восстановление пока недоступно.","Содержимое резервной копии","После восстановления будут показаны данные выбранной копии."];
   const api=window.AwarenessyBackup;
   let retained=false;
-  try{retained=localStorage.getItem("awarenessy_restore_safety")!==null;}catch(e){retained=true;}
-  if(retained){button(t[10],()=>{try{api.downloadArchive(api.safety(localStorage));status.textContent=l[9];}catch(e){status.textContent=l[10];}});line("p",t[13],"#c9a86a");}
+  try{
+   for(const item of api.safetyList(localStorage)){
+    button(t[10]+" · "+new Date(item.archive.createdAt).toLocaleString(),()=>{try{api.downloadArchive(item.archive);status.textContent=l[9];}catch(e){status.textContent=l[10];}});
+   }
+   retained=localStorage.getItem("awarenessy_restore_pending")!==null;
+  }catch(e){retained=true;line("p",t[12],"#c9a86a");}
   button(l[5],()=>{
    content.replaceChildren();line("h2",l[5],"#65c8ef");
    for(const i of [1,2,3])line("p",t[i],"#ddd");

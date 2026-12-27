@@ -70,5 +70,55 @@ function restore(storage,input,expected){
 }
 function safetyList(storage){const result=[];for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k===journal||k?.startsWith(journal+"_"))result.push({key:k,archive:validate(storage.getItem(k))});}return result.sort((a,b)=>b.archive.createdAt.localeCompare(a.archive.createdAt)||b.key.localeCompare(a.key));}
 function safety(storage){return safetyList(storage)[0]?.archive??null;}
-root.AwarenessyBackup={snapshot,download,downloadArchive,validate,restore,safety,recover,safetyList};
+
+// Pure merge preview. No storage writes. Unresolved conflicts block the result.
+function planMerge(current,incoming,choices={}){
+ const left=validate(current),right=validate(incoming);
+ const conflicts=[],stats={added:0,identical:0,conflicts:0};
+ const canonical=v=>v===null||typeof v!=="object"?JSON.stringify(v):Array.isArray(v)?"["+v.map(canonical).join(",")+"]":"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canonical(v[k])).join(",")+"}";
+ const equal=(a,b)=>canonical(a)===canonical(b);
+ const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+ const choose=(kind,id,a,b)=>{
+  const key=JSON.stringify([kind,id]);
+  if(equal(a,b)){stats.identical++;return a;}
+  stats.conflicts++;
+  if(!own(choices,key)||!["current","incoming"].includes(choices[key])){conflicts.push({key,kind,id,current:a,incoming:b});return a;}
+  return choices[key]==="incoming"?b:a;
+ };
+ const mergeRows=(kind,a,b,identity)=>{
+  const m=new Map();
+  for(const row of a){const id=identity(row);if(m.has(id))throw Error("Duplicate current identity: "+kind);m.set(id,row);}
+  const seen=new Set();
+  for(const row of b){const id=identity(row);if(seen.has(id))throw Error("Duplicate incoming identity: "+kind);seen.add(id);if(m.has(id))m.set(id,choose(kind,id,m.get(id),row));else{m.set(id,row);stats.added++;}}
+  return [...m.values()];
+ };
+ const idOf=row=>{if(typeof row.id!=="string"||!row.id)throw Error("Missing record identity");return row.id;};
+ const entryId=row=>typeof row.id==="string"&&row.id?"id:"+row.id:"legacy:"+canonical(row);
+ const read=(archive,k,fallback)=>JSON.parse(archive.data[k]??fallback);
+ const data={...left.data};
+ const entries=mergeRows("entry",read(left,keys[0],"[]"),read(right,keys[0],"[]"),entryId);
+ const clusters=mergeRows("cluster",read(left,keys[1],"[]"),read(right,keys[1],"[]"),idOf);
+ const a=read(left,keys[2],"{}"),b=read(right,keys[2],"{}");
+ const known=new Set(["dreams","quickNotes","sessions","researchByDreamId","lastDreamNumber","activeSessionId"]);
+ for(const k of [...Object.keys(a),...Object.keys(b)])if(!known.has(k))throw Error("Unsupported dream archive field: "+k);
+ const d={...a};
+ for(const k of ["sessions","quickNotes"])d[k]=mergeRows(k,a[k]||[],b[k]||[],idOf);
+ // Global numbers are display labels, not identities. Ignore them in conflict comparison.
+ const strip=row=>{const {globalNumber,...rest}=row;return rest;};
+ const oldDreams=a.dreams||[],newDreams=b.dreams||[];
+ const merged=mergeRows("dream",oldDreams.map(strip),newDreams.map(strip),idOf);
+ const oldNumbers=new Map(oldDreams.map(x=>[x.id,x.globalNumber]));
+ const newNumbers=new Map(newDreams.map(x=>[x.id,x.globalNumber]));
+ const used=new Set();let max=Math.max(0,...[a.lastDreamNumber,b.lastDreamNumber,...oldNumbers.values(),...newNumbers.values()].filter(n=>Number.isSafeInteger(n)&&n>0));
+ d.dreams=merged.map(row=>{let n=oldNumbers.get(row.id)??newNumbers.get(row.id);if(!Number.isSafeInteger(n)||n<1||used.has(n)){if(max>=Number.MAX_SAFE_INTEGER)throw Error("Number overflow");n=++max;}used.add(n);return {...row,globalNumber:n};});
+ d.lastDreamNumber=max;
+ const research=(v)=>Object.entries(v.researchByDreamId||{}).map(([id,row])=>{if(row.dreamId!==id)throw Error("Research identity mismatch");return row;});
+ d.researchByDreamId=Object.fromEntries(mergeRows("research",research(a),research(b),row=>row.dreamId).map(row=>[row.dreamId,row]));
+ const sessions=new Set(d.sessions.map(idOf));
+ for(const row of [...d.dreams,...d.quickNotes,...Object.values(d.researchByDreamId)])if(row.sessionId!=null&&!sessions.has(row.sessionId))throw Error("Missing session reference");
+ if(d.activeSessionId!=null&&!sessions.has(d.activeSessionId))throw Error("Missing active session");
+ for(const [k,v] of [[keys[0],entries],[keys[1],clusters],[keys[2],d]])data[k]=JSON.stringify(v);
+ return {stats,conflicts,result:conflicts.length?null:validate({...left,data})};
+}
+root.AwarenessyBackup={planMerge,snapshot,download,downloadArchive,validate,restore,safety,recover,safetyList};
 })(globalThis);

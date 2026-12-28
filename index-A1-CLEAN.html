@@ -11122,6 +11122,12 @@ es:["Elegir copia","Esto te ayudará a recuperar tu experiencia guardada anterio
    })[state.lang]||null;
    const q=m||["Ты можешь объединить свой нынешний опыт с опытом, сохранённым ранее.","Совпадающие наблюдения сохранятся в единственном экземпляре. Если обнаружатся различия, ты сможешь сделать свой выбор.","Перед объединением твой нынешний опыт будет сохранён в отдельной страховочной копии.","Новые записи","Совпадения","Различия наблюдений","Посмотреть различия","Текущий опыт","Из резервной копии","Сопоставлено","Завершить сопоставление","Твой опыт готов к объединению.","Предварительный просмотр. Запись объединённых данных пока недоступна.","Не удалось сопоставить данные. Твой опыт не изменён.","Нет сведений","Сновидение","Исследование СНА","Наблюдение ЯВИ","Собственный Кластер","Период сна","Быстрая заметка"];
    let base,incoming,plan,choices={},active=null,token=0;
+   const draftKey="awarenessy_merge_draft_v1";
+   const draftText=({ru:["Продолжить сопоставление","Отложить","Удалить черновик объединения","Удалить только черновик? Накопленный опыт останется без изменений.","Твой опыт изменился. Сопоставим его заново; прежние решения сохранены в черновике до начала нового сопоставления.","Не удалось сохранить черновик. Оставь экран открытым, чтобы не потерять выбор.","Черновик сохранён.","Начать новое сопоставление"],en:["Continue comparison","Pause","Delete merge draft","Delete only the draft? Your experience stays unchanged.","Your experience has changed. Compare again; previous choices remain in the draft until a new comparison begins.","Could not save draft. Keep this screen open to retain choices.","Draft saved.","Start new comparison"],es:["Continuar comparación","Pausar","Eliminar borrador","¿Eliminar solo el borrador? Tu experiencia no cambiará.","Tu experiencia ha cambiado. Compara de nuevo; las decisiones anteriores permanecen en el borrador hasta iniciar otra comparación.","No se pudo guardar el borrador. Mantén esta pantalla abierta.","Borrador guardado.","Iniciar nueva comparación"]})[state.lang]||[];
+   const sameData=(a,b)=>JSON.stringify(a.data)===JSON.stringify(b.data);
+   let draftSaved=false;
+   const saveDraft=()=>{try{localStorage.setItem(draftKey,JSON.stringify({version:1,base,incoming,choices,active}));draftSaved=true;}catch(e){draftSaved=false;}return draftSaved;};
+   const pause=()=>{if(saveDraft())show("data");else alert(draftText[5]);};
    const head=()=>{content.replaceChildren();line("div","ОСоЗНАЙКА!","#c9a568");line("h2",l[6],"#65c8ef");};
    const fail=()=>{head();line("p",q[13],"#c9a568");button(l[7],()=>show("data"));};
    const final=()=>{try{const p=api.planMerge(base,incoming,choices);if(!p.result)throw Error("unresolved");head();line("p",q[11],"#86d4a0");line("p",q[12],"#ddd");button(l[7],compare);}catch(e){fail();}};
@@ -11154,19 +11160,33 @@ es:{locations:"PB",title:"Título",text:"Texto del sueño",transformations:"Tran
         const caption=document.createElement("span");caption.textContent=side==="current"?q[7]:q[8];caption.style.cssText="font-size:.85em;color:#ddd";
         const val=document.createElement("span");val.textContent=value(item[side]);val.style.cssText="white-space:pre-wrap;max-width:100%;";
         const mark=document.createElement("span");mark.textContent=selected?"✓":"○";mark.style.color=selected?"#c9a568":"#999";mark.setAttribute("aria-hidden","true");
-        card.append(caption,val,mark);card.onclick=()=>{choices[item.key]=side;active=plan.conflicts.find(x=>!choices[x.key])?.key||null;compare();};pair.appendChild(card);
+        card.append(caption,val,mark);card.onclick=()=>{choices[item.key]=side;active=plan.conflicts.find(x=>!choices[x.key])?.key||null;saveDraft();compare();};pair.appendChild(card);
        }
        content.appendChild(pair);
       }
      }
     }
-    button(q[10],final,Object.keys(choices).length!==plan.conflicts.length);button(l[7],summary);button(t[8],()=>show("data"));
+    button(q[10],final,Object.keys(choices).length!==plan.conflicts.length);button(l[7],summary);button(draftText[1],pause);if(!draftSaved)line("p",draftText[5],"#c9a568");
    };
-   const summary=()=>{head();line("p",new Date(incoming.createdAt).toLocaleString(),"#ddd");for(const [i,n] of [[3,plan.stats.added],[4,plan.stats.identical],[5,plan.conflicts.length]])line("p",q[i]+": "+n,"#ddd");button(plan.conflicts.length?q[6]:q[10],plan.conflicts.length?compare:final);button(t[8],()=>show("data"));};
+   const summary=()=>{head();line("p",new Date(incoming.createdAt).toLocaleString(),"#ddd");for(const [i,n] of [[3,plan.stats.added],[4,plan.stats.identical],[5,plan.conflicts.length]])line("p",q[i]+": "+n,"#ddd");button(plan.conflicts.length?q[6]:q[10],plan.conflicts.length?compare:final);button(draftText[1],pause);};
    head();for(const i of [0,1,2])line("p",q[i],"#ddd");
    const file=document.createElement("input");file.type="file";file.accept=".json,.txt,application/json,text/plain";file.hidden=true;content.appendChild(file);
-   button(t[0],()=>file.click());button(l[7],()=>show("data"));
-   file.onchange=async()=>{const n=++token;try{const f=file.files[0];if(!f)return;if(f.size>20*1024*1024)throw Error("size");const parsed=api.validate(await f.text());if(n!==token||!file.isConnected)return;base=api.snapshot(localStorage);incoming=parsed;choices={};plan=api.planMerge(base,incoming);active=plan.conflicts[0]?.key||null;summary();}catch(e){if(n===token&&file.isConnected)fail();}};
+   let existing=null;
+   try{existing=JSON.parse(localStorage.getItem(draftKey)||"null");}catch(e){line("p",q[13],"#c9a568");}
+   if(existing){
+    button(draftText[0],()=>{try{
+     if(existing.version!==1)throw Error("draft version");
+     base=api.validate(existing.base);incoming=api.validate(existing.incoming);
+     if(!sameData(base,api.snapshot(localStorage))){line("p",draftText[4],"#c9a568");return;}
+     plan=api.planMerge(base,incoming);choices={};
+     for(const c of plan.conflicts){const v=existing.choices?.[c.key];if(v==="current"||v==="incoming")choices[c.key]=v;}
+     active=plan.conflicts.some(c=>c.key===existing.active)?existing.active:plan.conflicts.find(c=>!choices[c.key])?.key||null;
+     draftSaved=true;summary();
+    }catch(e){fail();}});
+    button(draftText[2],()=>{if(confirm(draftText[3])){try{localStorage.removeItem(draftKey);show("data");}catch(e){alert(q[13]);}}});
+   }
+   button(existing?draftText[7]:t[0],()=>{if(!existing||confirm(draftText[3]))file.click();});button(l[7],()=>show("data"));
+   file.onchange=async()=>{const n=++token;try{const f=file.files[0];if(!f)return;if(f.size>20*1024*1024)throw Error("size");const parsed=api.validate(await f.text());if(n!==token||!file.isConnected)return;base=api.snapshot(localStorage);incoming=parsed;choices={};plan=api.planMerge(base,incoming);active=plan.conflicts[0]?.key||null;saveDraft();summary();}catch(e){if(n===token&&file.isConnected)fail();}};
   },retained);
   button(l[7],()=>show("hub"));
   content.appendChild(status);

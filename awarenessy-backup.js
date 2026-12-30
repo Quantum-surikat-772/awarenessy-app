@@ -180,11 +180,16 @@ function planMerge(current,incoming,choices={}){
  for(const [k,v] of [[keys[0],entries],[keys[1],clusters],[keys[2],d]])data[k]=JSON.stringify(v);
  return {stats,conflicts,result:conflicts.length?null:validate({...left,data})};
 }
+function sameExperience(a,b){
+ const left=validate(a),right=validate(b);
+ return keys.slice(0,3).every(k=>left.data[k]===right.data[k]);
+}
 function commitMerge(storage,base,incoming,choices){
- const expected=validate(base);
+ const expected=validate(snapshot(storage));
+ if(!sameExperience(base,expected))throw Error("Current experience changed");
  const plan=planMerge(expected,incoming,choices);
  if(!plan.result)throw Error('Unresolved merge');
  return restore(storage,plan.result,expected);
 }
-root.AwarenessyBackup={commitMerge,planMerge,snapshot,download,downloadArchive,validate,restore,safety,recover,safetyList};
+root.AwarenessyBackup={sameExperience,commitMerge,planMerge,snapshot,download,downloadArchive,validate,restore,safety,recover,safetyList};
 })(globalThis);
